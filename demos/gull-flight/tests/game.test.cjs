@@ -7,7 +7,18 @@ vm.createContext(sandbox);
 for(const file of ['scene.js','levels.js','obstacles.js','guide.js','flight.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),sandbox,{filename:file});
 vm.runInContext('tr=x=>x;startAudio=()=>{};closeCamera=()=>{};playGrabImpact=()=>{};playHey=()=>{};playWind=()=>{};',sandbox);
 const run=s=>vm.runInContext(s,sandbox);
+function steerForTicket(){
+  run(`{
+    const gate=nextGate(game);
+    if(gate && gate.z-game.z<210){
+      heldKeys.clear();
+      heldKeys.add(gate.lane<0?'KeyA':'KeyD');
+      if(game.heightLevel<gate.band)flap();
+    }
+  }`);
+}
 for(const level of [1,2]){
+ run('heldKeys.clear()');
  run(`currentLevel=${level};beginRound('keyboard',true);flap();flap();`);
  assert.equal(run('game.phase'),'approach');
  let frames=0,grabs=0;
@@ -18,18 +29,19 @@ for(const level of [1,2]){
     else beginChase();
    }
    if(game.phase==='chase'){
-    if((game.routeTime||0)-(game.lastSimFlap||0)>=.35){flap();game.lastSimFlap=game.routeTime||0;}
+    if(!(nextGate(game)&&nextGate(game).z-game.z<210)&&!landingApproach(game)&&(game.routeTime||0)-(game.lastSimFlap||0)>=.35){flap();game.lastSimFlap=game.routeTime||0;}
+    if(landingApproach(game))heldKeys.add(nestX(game)<0?'KeyA':'KeyD');
     const o=game.obstacles.find(o=>!o.passed&&o.z>=game.z);
     if(o&&o.z-game.z<280){
      if(!['crates','highCrates'].includes(o.kind)){game.laneTarget=o.lane===1?-1:1;game.x=routeX(game.laneTarget);game.laneFrom=game.x;game.laneElapsed=LANE_TRANSITION_SECONDS;}
      game.lateralVelocity=0;
     }
    }
-   updateFlight(.04);updateGuide(game,performance.now());`);
+   `);steerForTicket();run('updateFlight(.04);updateGuide(game,performance.now());');
  }
  console.log('Level '+level+' simulated route: '+(frames*.04).toFixed(1)+'s');assert(frames<10000,'level must finish');assert.equal(run('game.score'),level===1?1:3);assert.equal(run('game.deposited'),level===1?1:3);
 }
-run("currentLevel=2;beginRound('keyboard',true);setPhase('chase')");
+run("heldKeys.clear();currentLevel=2;beginRound('keyboard',true);setPhase('chase')");
 assert.equal(run('flightSpeed(game)'),145);
 run('flap()');const oneFlapSpeed=run('flightSpeed(game)');
 run('flap()');const twoFlapSpeed=run('flightSpeed(game)');
@@ -131,7 +143,7 @@ assert.equal(run('game.obstacles[0].state'),'hit');assert.equal(run('game.carry'
 run('game.x=routeX(1);updateFlight(.2)');assert.equal(run('game.carry'),2);
 run("currentLevel=2;beginRound('keyboard',true);setPhase('chase');game.z=1000;game.x=0;game.carry=3;game.momentum=215;game.momentumHold=.6;game.flightHeight=220;game.obstacles=[{z:1200,kind:'crates',lane:0,state:'upcoming',passed:false}];updateFlight(.3);updateFlight(.7)");
 assert.equal(run('game.obstacles[0].state'),'cleared');assert.equal(run('game.carry'),3);
-run("currentLevel=1;beginRound('keyboard',true);setPhase('chase');game.z=2140;game.x=routeX(-1);game.carry=2;game.obstacles=[{z:2200,kind:'sign',lane:1,state:'upcoming',passed:false}];updateFlight(.95)");
+run("currentLevel=1;beginRound('keyboard',true);setPhase('chase');game.z=2140;game.gates=[];game.x=routeX(-1);game.carry=2;game.obstacles=[{z:2200,kind:'sign',lane:1,state:'upcoming',passed:false}];updateFlight(.95)");
 assert.equal(run('game.obstacles[0].state'),'cleared');assert.equal(run('game.carry'),2);
 run('game.x=routeX(1);updateFlight(.05)');assert.equal(run('game.carry'),2);
 run("currentLevel=2;beginRound('keyboard',true);setPhase('grab');openClaw('keyboard');closeClaw('keyboard');openClaw('keyboard');closeClaw('keyboard');");assert.equal(run('game.carry'),2);assert.equal(run('game.attack.duration'),2.8);run('updateAttack(3)');assert.equal(run('game.carry'),0);
@@ -309,3 +321,93 @@ assert.equal(run('armCaption.textContent'),'等待手臂入镜');
 run("mode='keyboard';renderArmMonitor(11020)");
 assert.equal(run('armMonitor.hidden'),true);
 console.log('PASS: live arm tracking, confirmation, partial and stale frames, keyboard mode');
+
+// Follow the real first-level layout, starting in the lane of its visitor.
+for(const guided of [false,true]){
+  run("currentLevel=1;beginRound('keyboard',true);setPhase('chase');game.z=LEVELS[1].targets[0].z;game.carry=3;game.remaining=60;heldKeys.clear()");
+  for(let i=0;i<1600 && run("game.phase==='chase'");i++){
+    if(guided)run(`{
+      const o=upcomingObstacle(game);
+      heldKeys.clear();
+      if(!o&&landingApproach(game))heldKeys.add(nestX(game)<0?'KeyA':'KeyD');
+      if(o?.kind==='sign')heldKeys.add(o.lane<0?'KeyD':'KeyA');
+      if(o?.kind==='crates' && game.heightLevel<2)flap();
+    }`);
+    if(guided)steerForTicket();
+    run('updateFlight(.04)');
+  }
+  assert.equal(run('game.phase'),guided?'home':'result');
+  assert.equal(run("game.obstacles.filter(o=>o.state==='hit').length"),guided?0:2);
+}
+run("currentLevel=1;beginRound('body',true);setPhase('chase');game.z=1400;trackingPaused=false;game.x=routeX(-1);updateGuide(game,100)");
+assert.equal(run("$('lessonTitle').textContent"),'向右侧倾');
+run("game.x=routeX(1);game.laneTarget=1;updateGuide(game,200)");
+assert.equal(run("$('bodyLesson').hidden"),false);
+assert.equal(run("$('lessonTitle').textContent"),'保持右线');
+run("game.z=2900;updateGuide(game,300)");
+assert.equal(run("$('lessonTitle').textContent"),'向左侧倾');
+console.log('PASS: first-level straight flight hits obstacles, guided flight clears all, turn cues persist.');
+
+for(const [offset,height,carry,ending] of [[0,65,1,'feast'],[0,65,0,'empty'],[40,65,3,'miss'],[0,155,3,'miss']]){
+  run(`currentLevel=2;beginRound('body',true);setPhase('chase');game.npcIndex=2;
+    game.z=NEST_Z-1;game.remaining=10;game.x=nestX(game)+${offset};game.laneFrom=game.x;
+    game.laneTarget=-game.blocked;game.laneElapsed=0;game.flightHeight=game.heightFrom=game.heightTarget=${height};
+    game.carry=${carry};updateFlight(.01);if(game.phase==='home')updateFlight(2.2)`);
+  assert.equal(run("$('result').dataset.ending"),ending);
+  assert.equal(run('game.score'),ending==='miss'?0:carry);
+}
+console.log('PASS: nest volume, missed lane, overshoot, empty landing and feast payout.');
+
+run("ticketWallet={balance:0,shades:false};currentLevel=1;beginRound('body',true);setPhase('chase');game.z=1745;game.x=routeX(1);game.flightHeight=65;passTicketGate({z:1740})");
+assert.equal(run('game.ticketCount'),0);
+assert.equal(run('game.z'),1745);
+run("game.flightHeight=155;passTicketGate({z:1745});passTicketGate({z:1745})");
+assert.equal(run('ticketWallet.balance'),1);
+run("$('redeem').onclick()");
+assert.equal(run('ticketWallet.shades'),false);
+run("ticketWallet.balance=3;$('redeem').onclick();$('redeem').onclick()");
+assert.equal(run('ticketWallet.balance'),0);
+assert.equal(run('ticketWallet.shades'),true);
+run("game.flightHeight=65;game.z=NEST_Z-460;view.height=65;view.z=game.z-16");
+for(let i=0;i<230;i++){
+ const before=run('view.height');
+ run('game.z+=2;updateView(.016)');
+ assert(Math.abs(run('view.height')-before)<1);
+ assert(run('view.height')>=32);
+}
+run("setPhase('result')");
+const poseAtEnd=run('JSON.stringify(view)');
+run('updateView(.016)');
+assert.equal(run('JSON.stringify(view)'),poseAtEnd);
+console.log('PASS: altitude-gate checks, one ticket per ring, redemption, continuous final camera.');
+
+run("currentLevel=2;beginRound('keyboard',true);setPhase('chase');game.npcIndex=2;game.z=5710;game.x=routeX(1);game.laneTarget=1;game.laneFrom=game.x;game.flightHeight=65;game.heightLevel=0;game.heightTarget=65;game.heightFrom=65;game.remaining=13.3;game.gates[0].collected=true;game.ticketCount=1;heldKeys.clear()");
+for(let i=0;i<32;i++){
+  const old=run('game.z');run('updateFlight(.04)');assert(run('game.z')>old);
+}
+assert.equal(run('game.gates[1].missed'),true);
+assert.equal(run('game.ticketCount'),1);
+for(const t of [1,3]){
+  const x=run(`obstacleX({kind:'gull',lane:1},${t})`);
+  assert.equal(Math.sign(x),t===1?1:-1);
+  assert(run(`obstacleCollision({kind:'gull',lane:1},{x:${x},flightHeight:155},${t})`));
+  assert(!run(`obstacleCollision({kind:'gull',lane:1},{x:${-x},flightHeight:155},${t})`));
+}
+console.log('PASS: missed mid-height ticket keeps moving; gull collision follows the flying bird.');
+
+run("currentLevel=1;beginRound('keyboard',true);setPhase('chase');game.carry=1");
+for(let i=0;i<3;i++){
+  run("game.obstacles=[{kind:'sign',lane:1,z:1000}];var crashSample={z:1000,x:124,flightHeight:155};resolveObstacleCrossings(crashSample,crashSample,0,0);resolveObstacleCrossings(crashSample,crashSample,0,0)");
+  assert.equal(run('game.feathers'),2-i);
+}
+assert.equal(run('game.phase'),'result');
+run("beginRound('keyboard',true);game.carry=2;arrive();updateFlight(.4)");
+assert.equal(run('game.feathers'),3);
+assert.equal(run('game.score'),0);
+run('updateFlight(.4)');
+assert.equal(run('game.score'),2);
+assert.equal(run('game.phase'),'home');
+run('updateFlight(1.4)');
+assert.equal(run('game.score'),2);
+assert.equal(run('game.phase'),'result');
+console.log('PASS: one feather per crash, empty-claw forced landing, reset and touchdown-only deposit.');

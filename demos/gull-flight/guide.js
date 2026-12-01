@@ -41,10 +41,11 @@ function resetGuide() {
   document.getElementById('bodyLesson').hidden = true;
 }
 
-function guideCandidate(g) {
+function guideCandidate(g,obstacle=upcomingObstacle(g)) {
   if (g.phase === 'launch') return 'flap';
 
   if (g.phase === 'approach') {
+    if(obstacle && obstacle.z<=APPROACH_LIMIT)return obstacle.kind;
     if(!isLinedUp(g))return 'lean';
     return mode==='keyboard'||g.grabReady?'grab':'glide';
   }
@@ -56,8 +57,12 @@ function guideCandidate(g) {
   }
 
   if (g.phase === 'chase') {
-    const obstacle = upcomingObstacle(g);
-    return obstacle ? obstacle.kind : 'home';
+    const gate=nextGate(g);
+    if(gate && (!obstacle || gate.z<=obstacle.z)){
+      if(Math.abs(routeX(gate.lane)-g.x)>48)return 'ticketTurn';
+      return g.flightHeight<FLIGHT_HEIGHTS[gate.band]-25?'ticketUp':g.flightHeight>FLIGHT_HEIGHTS[gate.band]+25?'ticketDown':'ticketHold';
+    }
+    return obstacle ? obstacle.kind : landingApproach(g)?(Math.abs(nestX(g)-g.x)>NEST_HALF_WIDTH?'nestTurn':'land'):'home';
   }
 
   return '';
@@ -65,7 +70,8 @@ function guideCandidate(g) {
 
 function updateGuide(g, now) {
   const panel = document.getElementById('bodyLesson');
-  const key = guideCandidate(g);
+  const obstacle=['approach','chase'].includes(g.phase)?upcomingObstacle(g):null;
+  const key = guideCandidate(g,obstacle);
 
   if (g.flaps >= 2) learnedActions.add('flap');
   if (g.phase === 'dive') {
@@ -79,9 +85,7 @@ function updateGuide(g, now) {
     learnedActions.add('escape');
   }
 
-  const obstacle = g.phase === 'chase'
-    ? upcomingObstacle(g)
-    : null;
+
 
   if (previousObstacle?.passed) {
     seenObstacleTypes.add(previousObstacle.kind);
@@ -117,23 +121,26 @@ function updateGuide(g, now) {
   const hands=key==='grab';
   const fist=hands && (g.clawOpen || g.phase==='dive');
   const motionType=hands?'hand':
-    ['flap','crates','highCrates'].includes(key)?'flap':
-    key==='escape'?'spread':key==='glide'?'glide':key==='home'?'home':'lean';
-  let direction=0;
+    ['flap','crates','highCrates','ticketUp'].includes(key)?'flap':
+    key==='escape'?'spread':(key==='glide'||key==='land'||key==='ticketDown'||key==='gull')?'glide':key==='ticketHold'?'spread':key==='home'?'home':'lean';
+  let direction=0, holdLane=false;
   if(motionType==='lean'){
-    if(key==='lean')direction=Math.sign(routeX(g.target)-g.x);
+    if(key==='ticketTurn')direction=Math.sign(routeX(nextGate(g).lane)-g.x);
+    else if(key==='nestTurn')direction=Math.sign(nestX(g)-g.x);
+    else if(key==='lean')direction=Math.sign(routeX(g.target)-g.x);
     else {
       const hazard=obstacleX(obstacle,g.routeTime,obstacle.z);
       const clearance=OBSTACLE_TYPES[key].width/2+20;
-      if(Math.abs(g.x-hazard)<clearance){
-        direction=hazard>0?-1:hazard<0?1:g.x<0?-1:1;
-      }else panel.hidden=true;
+      direction=hazard>0?-1:hazard<0?1:(g.laneTarget||1);
+      holdLane=g.laneTarget===direction && Math.abs(g.x-hazard)>=clearance;
     }
   }
+  // The route is frozen on tracking loss, so its turn instruction remains valid.
+  if(direction && mode==='body')panel.hidden=false;
   panel.dataset.direction=direction<0?'left':direction>0?'right':'';
   const art=fist?'fist':hands?'palm':motionType;
-  const title=hands ? tr(fist?'用同一只手握拳':'张开五指') :
-    direction ? tr(direction<0?'向左侧倾':'向右侧倾') : guideCopy[key]?.[document.documentElement.lang==='en'?2:1] ?? tr('注意避让');
+  const title=key==='gull'?tr('滑翔到低空避开海鸥'):key.startsWith('ticket')?gateHint(g,nextGate(g)):key==='land'?tr('对准了 · 停拍降到低空'):hands ? tr(fist?'用同一只手握拳':'张开五指') :
+    holdLane ? tr(direction<0?'保持左线':'保持右线') : direction ? tr(direction<0?'向左侧倾':'向右侧倾') : guideCopy[key]?.[document.documentElement.lang==='en'?2:1] ?? tr('注意避让');
   const heading=document.getElementById('lessonTitle');
   if(heading.textContent!==title)heading.textContent=title;
   if(detail.textContent!==(confirmed?'✓ '+confirmed:''))detail.textContent=confirmed?'✓ '+confirmed:'';

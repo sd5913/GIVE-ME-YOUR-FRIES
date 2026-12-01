@@ -371,12 +371,10 @@ html[lang=en] .cue p {white-space:normal;font-size:clamp(24px,3.6vw,46px)}
 @media(prefers-reduced-motion:no-preference) {
   #bodyLesson[data-motion="flap"][data-animate="true"] .guide-sleeve.left {animation:guide-flap 0.78s ease-in-out infinite alternate}
   #bodyLesson[data-motion="flap"][data-animate="true"] .guide-sleeve.right {animation:guide-flap 0.78s ease-in-out infinite alternate;animation-name:guide-flap-right}
-  #bodyLesson[data-motion="lean"][data-animate="true"] .guide-person {animation:guide-lean 1.6s ease-in-out infinite alternate}
   #bodyLesson[data-motion="spread"][data-animate="true"] .guide-sleeve.left {animation:guide-open-left 1.55s ease-out infinite}
   #bodyLesson[data-motion="spread"][data-animate="true"] .guide-sleeve.right {animation:guide-open-right 1.55s ease-out infinite}
   @keyframes guide-flap {from{rotate:23deg}to{rotate:-18deg}}
   @keyframes guide-flap-right {from{rotate:-23deg}to{rotate:18deg}}
-  @keyframes guide-lean {from{rotate:-12deg}to{rotate:12deg}}
   @keyframes guide-open-left {0%{rotate:-44deg}52%,100%{rotate:0deg}}
   @keyframes guide-open-right {0%{rotate:44deg}52%,100%{rotate:0deg}}
 }
@@ -428,3 +426,78 @@ html[lang=en] .cue p {white-space:normal;font-size:clamp(24px,3.6vw,46px)}
 #setup .preview {background:#1b3947}
 #setup #cameraButton {background:#ffcf72;color:#203d49;width:100%}
 @media(max-width:660px){#setup .setup-copy{gap:10px}#setup .preview{max-height:18vh;width:100%}}
+
+.selection-instruction {display:flex;align-items:center;justify-content:center;gap:12px;max-width:94vw}
+#levelSelectHint {font-size:clamp(18px,3.3vmin,32px);color:#fff1cf;font-weight:900}
+#selectFlap {width:clamp(56px,10vmin,96px);--guide-outline:#ffdb8b;flex:none}
+#selectFlap svg {display:block;width:100%}
+@media(prefers-reduced-motion:no-preference){
+  #selectFlap .guide-sleeve.left {animation:guide-flap .62s ease-in-out infinite alternate}
+  #selectFlap .guide-sleeve.right {animation:guide-flap-right .62s ease-in-out infinite alternate}
+}
+@media(max-height:650px){.level-cards {height:36vh;min-height:145px}.level-select {gap:5px;padding:48px 10px 12px}}
+#altimeter {align-self:start;background:#153643;color:#fff3d7;border-radius:6px;padding:5px 10px;white-space:nowrap}
+#altimeter span {color:#ffd06b}
+
+#altimeter i {font-style:normal;color:#607b85}
+#altimeter[data-band="0"] i:nth-child(1),
+#altimeter[data-band="1"] i:nth-child(-n+2),
+#altimeter[data-band="2"] i {color:#ffd06b}
+
+/* Screen-printed pier poster, with the gull perched on the headline. */
+#stage[data-phase="welcome"] .shade {background:radial-gradient(ellipse at 50% 40%,#3c899255,transparent 65%),linear-gradient(#153945a3,#0c3041e8)}
+#welcome {position:relative;isolation:isolate;gap:clamp(7px,1.4vh,16px)}
+#welcome::before {content:"";position:absolute;z-index:-1;top:6%;width:min(35vh,65vw);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 8deg,#f9d382 0deg 10deg,#ffdf98 10deg 20deg);box-shadow:0 0 0 5px #ffdc8650}
+.lang-switch {position:fixed;z-index:5;top:16px;left:clamp(14px,4vw,58px);border:1px solid #f7dc9f;background:#153543;color:#ffe8b6;border-radius:99px;padding:7px 16px;font-weight:800}
+.mascot-button {border:0;background:transparent;width:min(46vh,62vw,320px);padding:0;filter:drop-shadow(0 5px 0 #183747)}
+.mascot-button svg {width:100%;display:block}
+#welcomeTitle span {display:block;margin:0;color:#fff2cb;font-weight:1000;font-size:.53em;letter-spacing:.02em}
+#welcomeTitle em {font-style:normal;color:#ffd465;line-height:1.06;paint-order:stroke fill;-webkit-text-stroke:.08em #213c47;text-shadow:.045em .08em #c8553c}
+#gullQuip {background:#183a48;color:#fff3d4;border-radius:20px;padding:.4em 1.2em}
+#enterPier {background:#ffcd68;border:3px solid #203d4b;box-shadow:0 4px #172e39}
+#routeHud {left:clamp(10px,2vw,28px);top:clamp(104px,17vh,138px);width:max-content;max-width:36vw;align-items:start;background:#18394bef;padding:8px 14px 10px;border-left:5px solid #ffcf69;text-align:left;border-radius:2px 13px 13px 2px;font-weight:750;gap:3px}
+#levelLabel {color:#ffdc88;font-weight:1000;letter-spacing:.05em}
+#zoneLabel,#npcLabel {font-size:clamp(11px,1.2vw,16px)}
+#routeHud span:empty {display:none}
+#routeProgress {width:100%;height:7px}
+.feast {display:none;width:min(100%,350px);height:min(25vh,150px);margin:auto}
+#result[data-ending="feast"] {background:radial-gradient(ellipse at 50% 10%,#ffe29a,#fff2d6 65%);border:4px solid #213d4c;transform:rotate(-1deg)}
+#result[data-ending="feast"] .feast {display:block}
+@media(prefers-reduced-motion:no-preference){
+  .mascot-button svg {animation:snack-hover 2s ease-in-out infinite alternate}
+  .mascot-button.peck {animation:snack-peck .42s ease-out}
+  .feast-left,.feast-right {transform-box:fill-box;transform-origin:55% 90%;animation:snack-cackle .42s ease-in-out infinite alternate}
+  .feast-right {animation-delay:-.32s}
+  .gull-jaw {transform-origin:170px 67px;animation:jaw-chatter .52s ease-in-out infinite alternate}
+  @keyframes jaw-chatter {to{rotate:12deg}}
+  @keyframes snack-hover {to{transform:translateY(-6px) rotate(-4deg)}}
+  @keyframes snack-peck {40%{transform:translate(8px,5px) rotate(8deg)}}
+  @keyframes snack-cackle {to{transform:translateY(-6px) rotate(5deg)}}
+}
+
+#stage:not([data-phase="welcome"]) #welcomeLanguage {display:none}
+.tools #welcomeLanguage {border:1px solid #efd997;border-radius:99px;background:#183b48;padding:6px 16px}
+
+.snack-shades {display:none}
+#stage[data-shades="true"] .snack-shades {display:inline}
+#ticketRoute {font-size:clamp(12px,1.35vw,18px);color:#ffda86;border-top:1px dashed #ffe3a478;padding-top:4px}
+.ticket-shop {display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 auto 16px}
+#redeem {background:#214454;color:#ffe9ad;border:0;border-radius:18px;padding:7px 13px;font-weight:800}
+#result .feast {display:block}
+#result[data-ending="miss"] .feast-left {opacity:.84}
+#result[data-ending="empty"] .feast > g:last-child {display:none}
+#result {max-height:88dvh;overflow:auto;padding:clamp(12px,2.8vh,26px) 16px}
+#result .feast {height:min(18vh,132px)}
+@media(prefers-reduced-motion:no-preference){
+  #result:not([hidden]) {animation:landing-card .56s cubic-bezier(.2,.8,.3,1) both}
+  #result:not([hidden]) h2 {animation:landing-caption .46s .18s both}
+  #result:not([hidden]) .ticket-shop,#result:not([hidden]) .start-buttons {animation:landing-caption .45s .32s both}
+  #result[data-ending="miss"] .feast-left {animation:wrong-address 1.7s ease-in-out infinite}
+  #result[data-ending="miss"] .feast-right {animation:snack-cackle .25s ease-in-out infinite alternate}
+  @keyframes wrong-address {0%,100%{transform:translateX(0) rotate(0)}45%,65%{transform:translateX(-10px) rotate(-8deg)}}
+  @keyframes landing-card {from{opacity:0;translate:0 18px;scale:.94}to{opacity:1;translate:0;scale:1}}
+  @keyframes landing-caption {from{opacity:0;translate:0 5px}to{opacity:1;translate:0}}
+}
+#stage[data-phase="result"] .shade {background:linear-gradient(#1b354457,#142f3fa8);backdrop-filter:blur(4px)}
+#stage[data-phase="home"] .hud-stats,#stage[data-phase="home"] #routeHud {visibility:hidden}
+#featherMeter {color:#ffe2a1;font-size:clamp(12px,1.3vw,17px)}

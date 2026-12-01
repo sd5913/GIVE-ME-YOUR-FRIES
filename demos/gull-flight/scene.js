@@ -75,7 +75,8 @@ function mixGradient(y1, y2, first, last) {
 }
 
 function drawCoast(horizon, cameraX, now) {
-  paint.fillStyle = mixGradient(0,horizon,'#73c7df','#daede5');
+  const market=currentLevel===2;
+  paint.fillStyle = market?mixGradient(0,horizon,'#615478','#ffbb8e'):mixGradient(0,horizon,'#73c7df','#daede5');
   paint.fillRect(0,0,W,H);
   const sunX = 960 - cameraX * .18;
   oval(sunX,106,74,74,'#ffefbf3e');
@@ -98,7 +99,17 @@ function drawCoast(horizon, cameraX, now) {
   shape([[lightHouseX-6,horizon-47],[lightHouseX-5,horizon-59],[lightHouseX+6,horizon-59],
     [lightHouseX+7,horizon-47]],'#e48166');
   shape([[lightHouseX-10,horizon-78],[lightHouseX,horizon-90],[lightHouseX+10,horizon-78]],'#c05b58',ink,1.5);
-  paint.fillStyle = mixGradient(horizon,H,'#79c9c6','#3696a5');
+  if(market){
+    // Cranes and warehouse roofs silhouette the working harbour.
+    for(let i=0;i<7;i++){
+      const x=48+i*192-shift*.6, y=horizon-6;
+      shape([[x-55,y],[x-55,y-19],[x-18,y-34],[x+5,y-24],[x+50,y-24],[x+50,y]],'#67566c');
+      line([[x+38,y],[x+38,y-63],[x+81,y-72],[x+38,y-50]],'#514b60',3);
+      line([[x+78,y-71],[x+78,y-48]],'#514b60',1.5);
+      for(let j=0;j<3;j++)rounded(x-41+j*14,y-15,7,5,1,'#ffce83');
+    }
+  }
+  paint.fillStyle = market?mixGradient(horizon,H,'#a18591','#495778'):mixGradient(horizon,H,'#79c9c6','#3696a5');
   paint.fillRect(0,horizon,W,H-horizon);
   for (let n=0;n<53;n++) {
     const depth = ((n * 59) % 327) / 327;
@@ -118,7 +129,18 @@ function drawCoast(horizon, cameraX, now) {
     const y=horizon+18+j*9, x=sunX+Math.sin(j*2.1+now*.45)*(6+j*3);
     line([[x-8-j,y],[x+7+j,y]],'#ffe3a88a',2);
   }
-  const sailX = 243 - shift, sailY = horizon + 42;
+  // A stolen fry riding a tin of sardines, bobbing beyond the playable pier.
+  const bob=Math.sin(now*2.4)*3, boatX=955-shift+Math.sin(now*.22)*27, boatY=horizon+48+bob;
+  paint.save();paint.translate(boatX,boatY);paint.rotate(.05*Math.sin(now*2.4));
+  rounded(-7,-33,11,31,3,'#ffce66',ink,2);
+  oval(-2,-26,1.6,2,ink);line([[0,-21],[5,-23]],ink,1.5);
+  shape([[-25,-6],[24,-6],[17,5],[-17,5]],'#df7458',ink,2);
+  line([[-22,-1],[18,-1]],'#ffdfaf',2);paint.restore();
+  for(let i=0;i<5;i++){
+    const wx=106+i*233+Math.sin(now*.8+i)*9-shift*.4,wy=horizon+18+(i%3)*18;
+    line([[wx-21,wy+3],[wx-8,wy],[wx-2,wy-5],[wx+2,wy],[wx+17,wy+2]],'#e1f6dfaa',2);
+  }
+  const sailX = 243 - shift, sailY = horizon + 42+Math.sin(now*1.7)*2;
   shape([[sailX-15,sailY],[sailX+17,sailY],[sailX+10,sailY+7],[sailX-11,sailY+7]],'#ba5a47',ink,1.5);
   shape([[sailX-2,sailY-4],[sailX-2,sailY-30],[sailX+13,sailY-4]],'#fff3cf',ink,1.2);
   shape([[sailX-5,sailY-4],[sailX-5,sailY-22],[sailX-15,sailY-4]],'#ffe0a2');
@@ -140,7 +162,7 @@ function drawPier(view, project) {
   ];
   if (start >= end) return;
   shape(deck(-252,252,start,end,-12),'#275d70a8');
-  shape(deck(-248,248,start,end),mixGradient(265,H,'#f6cc99','#d99965'),ink,4);
+  shape(deck(-248,248,start,end),(currentLevel===2?mixGradient(265,H,'#caa58d','#936d69'):mixGradient(265,H,'#f6cc99','#d99965')),ink,4);
   // Keep every joint and grain mark attached to its plank as the camera moves.
   const washes = ['#fff0c326','#b8795019','#ffd7a12e','#a5654210'];
   for (let row=0,z=end; z>start; row++,z-=52) {
@@ -269,7 +291,7 @@ const hatBrim = new Path2D('M-25 -75 Q-16 -78 2 -77 Q18 -77 24 -74 Q27 -72 21 -7
 const deckShoe = new Path2D('M-3 -3 Q0 -1 4 -4 L6 -1 L6 3 Q2 5 -9 4 Q-12 3 -11 1 Q-10 -1 -6 -1 Z');
 const visitorMoustache = new Path2D('M-3 -56 Q-7 -60 -12 -55 Q-16 -51 -18 -54 Q-16 -45 -5 -51 L-2 -53 Q5 -46 12 -51 Q15 -53 14 -56 Q11 -53 7 -56 Q1 -60 -3 -56 Z');
 
-function drawVisitor(x,y,s,anger,side,surprised,recoil) {
+function drawVisitor(x,y,s,anger,side,surprised,recoil,look=0,holding=false) {
   paint.save();
   paint.translate(x,y);
   paint.scale(side*s,s);
@@ -288,6 +310,13 @@ function drawVisitor(x,y,s,anger,side,surprised,recoil) {
     line([[-5,-.8],[-3,.2]],'#f9dfaa',1);
     paint.restore();
   }
+  // Arms sit under the sleeves; only the carton-side forearm is drawn later.
+  for(const arm of [-1,1]){
+    if(holding && arm===1)continue;
+    paint.save();paint.scale(arm,1);
+    shape([[17,-38],[22,-36],[25,-28],[24,-20],[21,-17],[18,-19],[19,-27],[15,-33]],'#ffd1a3',ink,1.5);
+    paint.restore();
+  }
   rounded(-16,-20,34,13,5,'#35566a',ink,2);
   paint.lineWidth=2;
   paint.strokeStyle=ink;
@@ -295,7 +324,7 @@ function drawVisitor(x,y,s,anger,side,surprised,recoil) {
   paint.fill(visitorShirt);
   paint.save();
   paint.clip(visitorShirt);
-  paint.fillStyle='#277b7d';
+  paint.fillStyle=['#277b7d','#b76766','#5d6478'][look];
   for(let stripe=-40;stripe<-9;stripe+=8) paint.fillRect(-25,stripe,50,3.5);
   paint.restore();
   paint.strokeStyle=ink;
@@ -343,21 +372,35 @@ function drawVisitor(x,y,s,anger,side,surprised,recoil) {
     line([[2,-69],[9,-68]],ink,1.6);
   }
   oval(-3,-59,4,3,'#e39a70');
-  paint.fillStyle='#694538';
-  paint.fill(visitorMoustache);
-  paint.fillStyle='#f2ca76';
-  paint.fill(visitorHat);
-  paint.strokeStyle=ink;
-  paint.lineWidth=2.2;
-  paint.stroke(visitorHat);
-  line([[-13,-85],[-4,-86],[7,-86]],'#ffe1a1',1.4);
-  shape([[-16,-80],[0,-78],[15,-80],[16,-75],[0,-73],[-17,-75]],'#a74e3c');
-  paint.fillStyle='#e8bb73';
-  paint.fill(hatBrim);
-  paint.strokeStyle=ink;
-  paint.lineWidth=1.8;
-  paint.stroke(hatBrim);
-  line([[-20,-74],[-9,-74],[4,-73.5]],'#ffe4af',1.1);
+  if(look===1){
+    oval(-9,-63,6,5,'#fff0d02a',ink,1.2);oval(5,-63,6,5,'#fff0d02a',ink,1.2);
+    line([[-3,-64],[0,-64]],ink,1.3);
+    oval(14,-77,7,7,'#674541',ink,1.5);
+    oval(-1,-76,18,6,'#703e48',ink,2);
+    line([[-13,-75],[9,-74]],'#f29981',2);
+    if(!anger&&!surprised)line([[-7,-53],[-3,-52],[1,-54]],ink,1.4);
+  }else if(look===2){
+    rounded(-17,-85,33,11,3,'#fff2cd',ink,1.6);
+    for(const [cx,cy,r] of [[-12,-86,8],[0,-91,10],[12,-86,8]])oval(cx,cy,r,r,'#fff6e0',ink,1.5);
+    rounded(-17,-81,33,6,2,'#f2d9af',ink,1.2);
+    line([[-12,-53],[-7,-55],[-3,-53],[1,-55],[6,-54]],'#744637',2.4);
+  }else{
+    paint.fillStyle='#694538';
+    paint.fill(visitorMoustache);
+    paint.fillStyle='#f2ca76';
+    paint.fill(visitorHat);
+    paint.strokeStyle=ink;
+    paint.lineWidth=2.2;
+    paint.stroke(visitorHat);
+    line([[-13,-85],[-4,-86],[7,-86]],'#ffe1a1',1.4);
+    shape([[-16,-80],[0,-78],[15,-80],[16,-75],[0,-73],[-17,-75]],'#a74e3c');
+    paint.fillStyle='#e8bb73';
+    paint.fill(hatBrim);
+    paint.strokeStyle=ink;
+    paint.lineWidth=1.8;
+    paint.stroke(hatBrim);
+    line([[-20,-74],[-9,-74],[4,-73.5]],'#ffe4af',1.1);
+  }
   paint.restore();
   paint.restore();
 }
@@ -407,9 +450,7 @@ function drawOwner(game,project,now) {
   const recoil = !reducedGrabMotion.matches && game.carry ? Math.sin(Math.PI*limit(game.clawSnap/.28,0,1)) : 0;
   paint.translate(side*recoil*s*.9,-recoil*s*.6);
   paint.save();
-  if(game.npcIndex===1)paint.filter='hue-rotate(35deg)';
-  if(game.npcIndex===2)paint.filter='hue-rotate(170deg)';
-  drawVisitor(x,y,s,anger,side,game.npcs?.[game.npcIndex]?.stolen===1,recoil);
+  drawVisitor(x,y,s,anger,side,game.npcs?.[game.npcIndex]?.stolen===1,recoil,game.npcIndex||0,true);
   paint.restore();
   drawTarget(game,project,now);
   paint.translate(x,y);
@@ -426,7 +467,8 @@ function drawOwner(game,project,now) {
 function drawObstacles(game,project,view) {
   for (const obstacle of [...(game.obstacles || [])].reverse()) {
     const distance=obstacle.z-view.z;
-    if (obstacle.passed && distance<=44) continue;
+    if (distance<=44 || distance>1250) continue;
+    if(['launch','approach','dive','grab'].includes(game.phase) && obstacle.z>TRAY_Z)continue;
     if (['crates','highCrates'].includes(obstacle.kind)) {
       const [lx,y,s] = project(-215,0,obstacle.z);
       const [rx] = project(215,0,obstacle.z);
@@ -457,32 +499,66 @@ function drawObstacles(game,project,view) {
       const [x,y,s] = project(obstacleX(obstacle,game.routeTime||0,game.z),0,obstacle.z);
       paint.save();paint.translate(x,y);paint.scale(s,s);
       if(obstacle.kind==='sign'){
-        if(signArt.complete && signArt.naturalWidth)paint.drawImage(signArt,-62,262*-1,124,262);
+        if(currentLevel===2){
+          rounded(-6,-200,12,200,3,'#7e5c51',ink,3);
+          oval(0,-200,48,48,'#df735a',ink,5);oval(0,-200,39,39,'#fff0bb',ink,2);
+          paint.scale(-obstacle.lane||1,1);
+          shape([[-29,-203],[4,-203],[4,-216],[27,-198],[4,-180],[4,-191],[-29,-191]],'#ad5048',ink,2);
+        }else if(signArt.complete && signArt.naturalWidth)paint.drawImage(signArt,-62,262*-1,124,262);
         else {rounded(-6,-160,12,160,2,'#986138',ink);oval(0,-200,52,52,'#f7d264','#c84032',9);line([[-37,-237],[37,-163]],'#c84032',10);}
       }else if(obstacle.kind==='umbrella'){
-        line([[0,0],[0,-190]],'#936744',7);shape([[-75,-150],[0,-212],[75,-150]],'#e96650',ink,4);line([[0,-210],[0,-150]],'#ffe4a8',4);
+        line([[0,0],[0,-190]],'#855d4d',8);
+        for(let i=0;i<4;i++){
+          const x=-76+i*38;
+          shape([[0,-210],[x+38,-152],[x+33,-145],[x+19,-141],[x+5,-145],[x,-152]],i%2?'#ffe3a3':'#c95259',ink,2);
+        }
+        oval(0,-211,5,5,'#f2b650',ink,2);oval(0,-3,18,4,'#805e56',ink,2);
       }else if(obstacle.kind==='bunting'){
         line([[-90,0],[-90,-210],[90,-210],[90,0]],'#936744',5);
         for(let i=-80;i<80;i+=32)shape([[i,-210],[i+26,-210],[i+13,-165]],i%3?'#f7c65c':'#e96650',ink,2);
       }else if(obstacle.kind==='cart'){
-        rounded(-50,-100,100,80,5,'#57a59c',ink,4);oval(-30,-15,14,14,ink);oval(30,-15,14,14,ink);rounded(-55,-125,110,24,4,'#ffd578',ink,3);textAt('FRIES',0,-55,19,'#fff3d6');
-        if(!obstacle.passed&&distance<=worldSpeed(game)*3.5)
-          textAt(tr('绕开小车 / 拍翅飞越'),x,y-255*s,limit(23*s,18,38),'#fff1b9');
+        for(const wx of [-32,32]){oval(wx,-13,12,12,ink);oval(wx,-13,5,5,'#ecb679');}
+        rounded(-49,-84,98,58,6,'#377777',ink,3);
+        rounded(-53,-92,106,9,3,'#f2cea1',ink,2);
+        for(const post of [-42,42])line([[post,-92],[post,-132]],'#705448',4);
+        for(let i=0;i<6;i++){
+          const x=-54+i*18;
+          shape([[x+6,-139],[x+21,-139],[x+18,-123],[x+9,-118],[x,-123]],i%2?'#ffe7bc':'#db7364',ink,1.6);
+        }
+        for(const x of [-18,-2,14])rounded(x,-108,9,16,2,x<0?'#c95743':'#ecb446',ink,1.5);
+        textAt('FRITES',0,-51,16,'#fff1c5');
       }else if(obstacle.kind==='gull'){
-        oval(0,-125,28,18,'#fffefa',ink,3);shape([[-20,-130],[-65,-165],[-48,-122],[-20,-114]],'#edf2ee',ink,3);shape([[20,-130],[65,-165],[48,-122],[20,-114]],'#edf2ee',ink,3);shape([[20,-130],[42,-122],[20,-116]],'#ffd578',ink,2);
+        const time=game.routeTime||0, wing=14*Math.sin(time*10);
+        paint.translate(0,-135);paint.scale(Math.cos(time*1.7)>=0?1:-1,1);
+        shape([[-10,-4],[-53,-24+wing],[-47,-8+wing],[-33,3+wing],[-16,9]],'#a6c2c3',ink,2.5);
+        oval(0,0,26,16,'#ffefd2',ink,3);
+        shape([[-20,0],[-43,-8],[-38,5],[-22,9]],'#e5ddd0',ink,2);
+        oval(16,-14,15,14,'#fff1d6',ink,2.5);
+        shape([[24,-11],[45,-7],[25,-4]],'#ffbf54',ink,2);
+        rounded(11,-21,17,8,3,'#27394d',ink,1.5);
+        line([[14,-20],[17,-16]],'#a9dae0',1.5);
+        shape([[-6,0],[-31,-27+wing],[-27,-12+wing],[-15,4]],'#fff5e0',ink,2.5);
+        rounded(31,-6,4,15,1,'#ffce63',ink,1);
       }else{
-        rounded(-5,-230,10,230,2,'#986138',ink);rounded(-62,-230,124,90,6,'#277b7d',ink,4);textAt('FRIES',0,-180,25,'#ffd578');
+        rounded(-5,-225,10,225,2,'#89624a',ink,3);
+        rounded(-60,-234,120,86,10,'#ad5351',ink,4);
+        rounded(-54,-228,108,74,7,'#31575f','#f7c46d',2);
+        for(const bx of [-46,46])for(const by of [-219,-163])oval(bx,by,2.5,2.5,'#ffe299');
+        textAt('FRITES',0,-186,21,'#fff0cb');line([[-22,-175],[22,-175]],'#eda969',2);
       }
       paint.restore();
-      if (!obstacle.passed && distance<worldSpeed(game)*(obstacle.kind==='cart'?3.5:OBSTACLE_REACTION_SECONDS))
+      if (obstacle.kind!=='gull' && !obstacle.passed && distance<worldSpeed(game)*(obstacle.kind==='cart'?3.5:OBSTACLE_REACTION_SECONDS))
         paintArrow(x,y-265*s,obstacle.kind==='cart'?cartDirection(obstacle):-obstacle.lane,limit(s,1,1.8),'#ffe193');
     }
   }
 }
 
+const LANDING_RUN=600, NEST_HALF_WIDTH=36, LANDING_HEIGHT=78;
+function nestX(g){return routeX(-g.blocked);}
+function landingApproach(g){return g.phase==='chase' && g.z>=NEST_Z-LANDING_RUN;}
 function drawNest(game,project,now) {
-  if (game.z > NEST_Z-70) return;
-  const [x,y,s] = project(routeX(-game.blocked),0,NEST_Z);
+  if (game.z>NEST_Z+20)return;
+  const [x,y,s] = project(nestX(game),0,NEST_Z);
   if (game.phase === 'chase') {
     const pulse = 1 + .14*Math.sin(now*6);
     oval(x,y,66*s*pulse,23*s*pulse,'#fbe08a66','#fff0a5',4);
@@ -493,6 +569,19 @@ function drawNest(game,project,now) {
   oval(0,7,50,8,'#5e48384a');
   shape([[-48,-5],[-39,-11],[-25,-10],[-13,-15],[4,-12],[22,-15],[37,-10],[49,-7],[40,4],[25,11],[4,14],[-18,12],[-36,6]],'#c7945b',ink,2.5);
   oval(0,-5,36,7,'#825b41');
+  if(game.phase==='home'||(game.phase==='result' && game.landed)){
+    const t=game.landed?1:limit(game.elapsed/.78,0,1);
+    paint.save();paint.translate(0,-6-48*(1-t)**2);
+    oval(0,-7,17,10,'#fff1cf',ink,1.6);
+    oval(10,-16,9,9,'#fff5d9',ink,1.5);
+    shape([[16,-17],[25,-14],[17,-12]],'#ffbf59',ink,1);
+    oval(12,-18,1.5,1.8,ink);
+    shape([[2,-9],[-15,-13-(1-t)*14],[-9,-5],[0,-4]],'#c3d7d1',ink,1.3);
+    paint.restore();
+    oval(0,2,26,3,'#c39360');
+    if(game.landed && game.deposited)for(let i=0;i<Math.min(3,game.deposited);i++)
+      rounded(-18+i*5,-5+(i%2)*2,3,8,1,'#ffcf67',ink,.6);
+  }
   for(let j=0;j<9;j++) {
     const dx=-39+j*9, dy=6-9*(dx/42)**2;
     line([[dx-5,dy-5],[dx+4,dy],[dx+14,dy-3]],j%2?'#f1cb8b':'#a56d48',2.5);
@@ -591,6 +680,36 @@ function drawTalons(game, now, reach) {
   }
 }
 
+// Place each stall's legs inside the pier rails (x = ±241).
+function drawMarketStalls(project,view,game){
+  const sites=[1420,3830,6540];
+  for(let i=0;i<sites.length;i++){
+    const z=sites[i],distance=z-view.z;
+    if(distance<180||distance>850)continue;
+    if(['approach','dive','grab','launch'].includes(game.phase))continue;
+    if(game.obstacles?.some(o=>!o.passed && Math.abs(o.z-z)<420 && o.z-view.z<850))continue;
+    const side=i%2?1:-1;
+    const [x,y,scale]=project(side*191,0,z);
+    paint.save();paint.translate(x,y);paint.scale(scale,scale);
+    const cloth=i%2?'#b85558':'#398786';
+    for(const post of [-34,34])rounded(post-2,-94,4,94,1,'#866353',ink,1.5);
+    drawVisitor(3,-1,.83,0,-side,false,0,i);
+    rounded(-37,-43,74,39,3,cloth,ink,2);
+    line([[-30,-14],[30,-14]],'#ffcd8d',1.5);
+    for(let j=0;j<6;j++){
+      const left=-44+j*14;
+      shape([[left+5,-100],[left+19,-100],[left+14,-86],[left+7,-82],[left,-86]],j%2?cloth:'#ffe2ae',ink,1);
+    }
+    for(const lx of [-26,24]){
+      line([[lx,-83],[lx,-78]],ink,1.4);
+      oval(lx,-71,6,8,'#f5ab63',ink,1.2);
+      line([[lx,-64],[lx,-60]],'#bb5754',1.5);
+    }
+    textAt(i%2?'FRITES':'FISH',0,-26,10,'#fff0ca');
+    paint.restore();
+  }
+}
+
 function drawFlight(game, view, now) {
   const visibleWidth = Math.min(W,H*canvas.clientWidth/(canvas.clientHeight || H));
   const inset = (W-visibleWidth)/2;
@@ -607,13 +726,23 @@ function drawFlight(game, view, now) {
   drawPier(view,project);
   drawNest(game,project,now);
   if(currentLevel===2){
-    for(const z of [1000,2050,2700,3750,4600,5500,6500,7400]){
-      if(z<game.z+150 || z>game.z+1800)continue;
-      const side=z%3?1:-1,[x,y,s]=project(side*265,0,z);
-      paint.save();paint.globalAlpha=.65;drawVisitor(x,y,s*.55,0,-side,false,0);paint.restore();
-    }
+    drawMarketStalls(project,view,game);
   }
   drawObstacles(game,project,view);
+  const gate=nextGate(game);
+  if(gate){
+    const [x,y,scale]=project(routeX(gate.lane),FLIGHT_HEIGHTS[gate.band],gate.z);
+    paint.save();paint.translate(x,y);paint.scale(scale,scale);
+    oval(0,0,36,29,'#fff5cc24','#254452',4);
+    oval(0,0,36,29,'#fff5cc12','#ffd377',2);
+    paint.rotate(Math.sin(now*2)*.13);
+    shape([[-14,-9],[14,-9],[14,-3],[11,0],[14,3],[14,9],[-14,9],[-14,3],[-11,0],[-14,-3]],'#ffcf70',ink,1.6);
+    line([[7,-7],[7,-4]],'#aa6942',1);line([[7,0],[7,3]],'#aa6942',1);
+    for(const dx of [-5,-2,1])rounded(dx,-6,2,7,.5,'#fff3b6',ink,.5);
+    shape([[-8,-1],[3,-1],[1,6],[-6,6]],'#d96b4a',ink,.8);
+    line([[9,-3],[11,-3]],ink,.7);line([[9,1],[11,1]],ink,.7);
+    paint.restore();
+  }
   drawOwner(game,project,now);
   paint.restore();
 
@@ -629,10 +758,14 @@ function drawFlight(game, view, now) {
     }
     paint.globalAlpha = 1;
   }
-  if(currentLevel===2 && game.phase==='chase' && game.wanted){
-    const bob=Math.sin(now*(5+game.wanted))*5;
-    drawVisitor(42,H-75+bob,.6+game.wanted*.035,game.wanted/5,1,true,0);
-    textAt('HEY! '+ '★'.repeat(game.wanted),100,H-190,20,'#ffd578');
+  if(game.phase==='home'||game.phase==='result')return;
+  if(game.impactTime>0){
+    const t=1-game.impactTime/.8;
+    for(let j=0;j<5;j++){
+      const x=W/2+(j-2)*(45+110*t),y=H*.57-145*Math.sin(t*Math.PI)+t*t*90;
+      paint.save();paint.translate(x,y);paint.rotate((j-2)*.55+t*2);
+      oval(0,0,5,16,'#fff3cf',ink,2);line([[0,-10],[0,17]],'#978f76',1.4);paint.restore();
+    }
   }
   drawWing(-1,view.wings,view.lift,inset);
   drawWing(1,view.wings,view.lift,inset);

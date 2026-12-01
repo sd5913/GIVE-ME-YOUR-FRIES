@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GIVE ME YOUR FRIES! · 海鸥俯冲</title>
-<link rel="stylesheet" href="flight.css?v=30">
+<link rel="stylesheet" href="flight.css?v=35">
 </head>
 <body>
 <main id="stage" data-phase="welcome" aria-label="海鸥俯冲">
@@ -13,24 +13,37 @@
   <div class="chrome">
     <span class="wordmark">GIVE ME YOUR <em>FRIES!</em></span>
     <div class="tools">
+    <button id="welcomeLanguage" class="lang-switch" type="button">English</button>
       <button id="settings" type="button" hidden>设置</button>
       <button id="sound" type="button" aria-pressed="false">声音</button>
       <button id="fullscreen" type="button">全屏</button>
     </div>
   </div>
 
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+        <g id="snackGull" stroke="#193748" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M26 126l-19-21 32 3-21-21 43 11Q86 86 96 57q13-38 48-37 34-3 48 25 10 21-1 47-14 36-73 44-52 9-92-10z" fill="#fff5d8"/>
+          <path d="M48 110q28-1 54-25-7 26-32 38l8-12-18 8" fill="#b7d9d3"/>
+          <path d="M120 24l-8-15 15 10 3-15 9 14" fill="#fff5d8"/>
+          <ellipse cx="157" cy="48" rx="12" ry="16" fill="#fff"/>
+          <ellipse cx="180" cy="50" rx="11" ry="14" fill="#fff"/>
+          <g fill="#193748" stroke="none"><circle cx="163" cy="53" r="4"/><circle cx="184" cy="56" r="4"/></g>
+          <path d="M154 34l12 6m8 2 13-3" fill="none"/>
+          <path class="snack-shades" d="M141 42l55 4-4 13q-8 7-15-3l-2-6-5 0-4 7q-12 7-19-6z" fill="#183344"/>
+          <path class="gull-jaw" d="M169 67l34 3-23 17q-9 2-11-20z" fill="#ef905a"/>
+          <path d="M197 66l9 2-9 35-9-3z" fill="#ffd66a"/>
+          <path d="M166 63q22-12 42 1l15 9-48-1z" fill="#ffbe54"/>
+          <path d="M100 139l-7 5-10-1m34-6-5 7-10 1" fill="none" stroke="#db8643"/>
+        </g>
+  </defs></svg>
   <section id="welcome" aria-labelledby="welcomeTitle">
-    <svg class="heist-gull" viewBox="0 0 260 150" aria-hidden="true">
-      <g stroke="#203c4c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M22 136Q37 113 66 106Q42 59 24 55Q51 49 84 69Q61 32 50 27Q94 34 120 75Q139 77 149 70Q146 33 169 22Q199 8 211 35Q218 57 201 70Q192 111 147 127Q104 141 56 124Z" fill="#fff6db"/>
-        <path d="M201 45Q232 43 250 57L204 63Z" fill="#ffbd59"/>
-        <path d="M218 55l9 2-11 40-9-3z" fill="#ffcf62"/>
-        <circle cx="191" cy="40" r="5" fill="#203c4c"/>
-        <path d="M183 30l12 3M99 90q21 13 41 5" fill="none"/>
-      </g>
-    </svg>
-    <h1 id="welcomeTitle">GIVE ME YOUR <em>FRIES!</em></h1>
-    <p>你盯薯条，我盯游客。</p>
+    <button id="pokeGull" class="mascot-button" type="button" aria-label="逗逗海鸥">
+      <svg viewBox="0 0 238 154" aria-hidden="true">
+        <use href="#snackGull"/>
+      </svg>
+    </button>
+    <h1 id="welcomeTitle"><span>交出你的</span><em>薯条！</em></h1>
+    <p id="gullQuip" aria-live="polite">看什么看？我只拿一根。</p>
     <button id="enterPier" class="primary" type="button">开偷！</button>
   </section>
   <section id="setup" class="sheet" hidden aria-labelledby="title">
@@ -138,10 +151,10 @@
       </button>
       <button id="levelCard2" class="level-card" type="button" aria-pressed="false" data-level="2">
       <span class="card-art card-art-two" aria-hidden="true"><canvas id="levelArt2" width="640" height="360"></canvas><span class="card-fries">FRIES!</span></span>
-        <span class="card-copy"><b>LEVEL 02</b><strong>The Great Fry Heist</strong><span>薯条大劫案 · 多重障碍与连续偷窃</span></span>
+        <span class="card-copy"><b>LEVEL 02</b><strong>The Great Fry Heist</strong><span>黄昏港口夜市 · 连续偷薯条</span></span>
       </button>
     </div>
-    <p id="levelSelectHint" class="level-hint">左右方向键切换 · 空格确认</p>
+    <div class="selection-instruction"><div id="selectFlap" hidden aria-hidden="true"></div><p id="levelSelectHint" class="level-hint">左右方向键切换 · 空格确认</p></div>
     <button type="button" id="repeatPractice" hidden>重练动作</button>
     <div id="levelCountdown" hidden>
       <strong id="countdownDigit" role="status"></strong>
@@ -154,7 +167,7 @@
     <span id="armCaption" role="status"></span>
   </aside>
   <div id="hud" class="hud" hidden>
-    <div id="routeHud"><b id="levelLabel"></b><span id="zoneLabel"></span><progress id="routeProgress" max="100" value="0"></progress><span id="wantedLabel"></span><span id="npcLabel"></span></div>
+    <div id="routeHud"><b id="levelLabel"></b><span id="zoneLabel"></span><progress id="routeProgress" max="100" value="0"></progress><b id="featherMeter"></b><span id="wantedLabel"></span><span id="npcLabel"></span><div id="altimeter" hidden><span aria-hidden="true"><i>▂</i> <i>▅</i> <i>█</i></span> <b id="altitudeText"></b></div><span id="ticketRoute" hidden></span></div>
     <div id="dangerGlow" aria-hidden="true" hidden></div>
     <div class="hud-stats">
       <div><span>第 <b id="round">1</b> 趟</span><span>巢内 <b id="score">0</b></span></div>
@@ -180,9 +193,14 @@
     </div>
   </div>
   <section id="result" class="result" aria-labelledby="resultTitle" hidden>
-    <p class="result-label">码头飞行</p>
+    <svg class="feast" viewBox="0 0 410 145" aria-hidden="true">
+      <g class="feast-left"><use href="#snackGull" transform="translate(5 16) scale(.85)"/></g>
+      <g class="feast-right"><use href="#snackGull" transform="translate(405 16) scale(-.85 .85)"/></g>
+      <g fill="#ffd267" stroke="#273f4c" stroke-width="3"><path d="m191 110-6-25 7-2 9 28m0-2 1-34 8 1-2 34m4 0 6-25 8 2-7 25"/><path d="M181 104q24 9 48 0l-5 29h-37z" fill="#eb7250"/></g>
+    </svg><p class="result-label">码头飞行</p>
     <h2 id="resultTitle"></h2>
     <p id="resultText"></p>
+    <div class="ticket-shop"><b id="wallet"></b><button type="button" id="redeem"></button></div>
     <div class="start-buttons">
       <button id="nextLevel" type="button" class="primary" hidden>Level 02 →</button>
       <button id="again" type="button" class="primary">再飞一趟</button>
@@ -199,11 +217,11 @@
 </aside>
 </main>
 
-<script src="language.js?v=30"></script>
-<script src="scene.js?v=30"></script>
-<script src="levels.js"></script>
-<script src="obstacles.js?v=22"></script>
-<script src="guide.js?v=30"></script>
-<script src="flight.js?v=30"></script>
+<script src="language.js?v=35"></script>
+<script src="scene.js?v=35"></script>
+<script src="levels.js?v=35"></script>
+<script src="obstacles.js?v=35"></script>
+<script src="guide.js?v=35"></script>
+<script src="flight.js?v=35"></script>
 </body>
 </html>

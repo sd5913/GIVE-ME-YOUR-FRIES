@@ -13,7 +13,8 @@ const FLIGHT_TUNING={
 const FLIGHT_HEIGHTS=[65,155,215];
 const HEIGHT_TRANSITION_SECONDS=.3;
 const LANE_TRANSITION_SECONDS=.75;
-const HEIGHT_GLIDE_SECONDS=1.5;
+const GLIDE_START_SECONDS=1.05;
+const GLIDE_NEXT_STEP_SECONDS=.40;
 const OBSTACLE_REACTION_SECONDS=3;
 const OBSTACLE_DEPTH=58;
 const CART_TRAVERSE_DISTANCE=FLIGHT_TUNING[2].max*3.5;
@@ -23,6 +24,7 @@ function cartProgress(o,playerZ){
 }
 function cartDirection(o){return -Math.sign(o.lane||-1);}
 function obstacleX(o,time,playerZ=0){
+ if(o.kind==='gull')return 134*Math.sin((time||0)*1.7);
  if(o.kind!=='cart')return routeX(o.lane);
  const progress=cartProgress(o,playerZ);
  const start=routeX(o.lane),end=routeX(cartDirection(o));
@@ -41,7 +43,7 @@ function obstacleCollision(o,g,time){
 function flightSpeed(g){
  const tune=FLIGHT_TUNING[currentLevel];
  const speed=limit(tune.base+(g.momentum||0),tune.base,tune.max);
- return speed*(g.slow?0.62:1);
+ return (landingApproach(g)?Math.min(160,speed):speed)*(g.slow?0.62:1);
 }
 function approachSpeed(g){
  const distance=Math.max(0,APPROACH_LIMIT-g.z);
@@ -67,8 +69,9 @@ function advanceFlightHeight(g,dt,descending=false){
  if(descending)g.heightFlapTimer=0;
  else{
  g.heightFlapTimer=(g.heightFlapTimer||0)+dt;
- if(g.heightFlapTimer>=HEIGHT_GLIDE_SECONDS&&g.heightLevel>0){
+ if(g.heightFlapTimer>=(g.gliding?GLIDE_NEXT_STEP_SECONDS:GLIDE_START_SECONDS)&&g.heightLevel>0){
   setFlightHeight(g,g.heightLevel-1);
+  g.gliding=true;
   g.heightFlapTimer=0;
  }
  }
@@ -80,6 +83,7 @@ function advanceFlightHeight(g,dt,descending=false){
  if(progress>=1)g.flightHeight=g.heightTarget;
 }
 function applyFlapLift(g){
+ g.gliding=false;
  g.heightFlapTimer=0;
  setFlightHeight(g,(g.heightLevel??1)+1);
 }

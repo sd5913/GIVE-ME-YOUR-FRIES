@@ -1,5 +1,22 @@
 'use strict';
 const english = {
+  "飞羽":"Plumage","撞掉一羽、一根薯条！":"One feather and one fry down!","撞掉一根飞羽！":"Lost a flight feather!","羽毛放假，迫降收摊！":"Out of feathers. Emergency landing!",
+  "黄昏港口夜市 · 连续偷薯条":"Harbour night market · Multi-stop fry heist",
+  "漏券了！继续飞":"Missed ticket! Keep flying",
+  "穿过薯条券航门":"Fly through the fry-ticket ring",
+  "薯条券":"Fry ticket","3 张券换海鸥墨镜":"Trade 3 tickets for gull shades","墨镜已戴好":"Shades equipped",
+  "拍翅升高":"Flap to climb","停拍滑降":"Coast down","保持高度":"Hold altitude",
+  "交出你的":"GIVE ME YOUR","薯条！":"FRIES!","逗逗海鸥":"Tease the gull",
+  "看什么看？我只拿一根。":"What? I’m only taking one.","嘎！这根已经沾我口水了。":"Squawk! Already licked this one.",
+  "两根也算一小把吧？":"Two still counts as a pinch, right?","别戳了，游客看过来了！":"Psst! The tourist is watching!",
+  "关卡":"Level","飞行学校":"Flight School","起飞区":"Takeoff","游客区":"Boardwalk","野餐区":"Picnic","美食街":"Food street","回巢航线":"Home stretch","航速":"Speed","警戒":"Heat",
+  "普通游客":"Tourist","警觉游客":"Lookout","薯条店老板":"Fry chef"," 根薯条":" fries",
+  "落进鸟巢！":"Land in the nest!","对准了 · 停拍降到低空":"Lined up · Stop flapping to land",
+  "邻居家的外卖到了！":"Wrong nest. Free delivery!","飞过站了，下一站南极！":"Missed the nest. Antarctica next!",
+  "全巢开席！":"Feast for the flock!","一根也要掰着吃！":"Split that fry!","今日菜单：空气！":"Today’s special: air!",
+
+  "侧倾选关 · 拍一下翅膀确认":"Lean to choose · Flap once to launch",
+  "保持左线":"Stay left","保持右线":"Stay right","低空":"Low","中空":"Mid","高空":"High","滑降中":"Gliding down",
   "你盯薯条，我盯游客。":"You watch the fries. I’ll watch the tourist.",
   "开偷！":"Let’s raid!", "起飞准备":"Flight setup", "用键盘出发 →":"Fly with keys →",
   "键盘操作":"Keyboard controls", "向左侧倾":"Lean left", "向右侧倾":"Lean right",
@@ -236,6 +253,7 @@ for(const el of document.querySelectorAll('[aria-label]')){
 function applyLanguage(){
   document.documentElement.lang=gameLanguage;
   languageSelect.value=gameLanguage;
+  document.getElementById('welcomeLanguage').textContent=gameLanguage==='en'?'中文':'English';
   for(const render of staticLabels) render();
   document.title='GIVE ME YOUR FRIES! · '+tr('海鸥俯冲');
 }

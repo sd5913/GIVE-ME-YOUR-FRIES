@@ -138,10 +138,17 @@ function updateSelectedCard(){
 
 function captureLevelArtwork(){
   const source=$('flight');
-  for(const id of ['levelArt1','levelArt2']){
-    const canvas=$(id),context=canvas.getContext('2d');
-    context.drawImage(source,0,0,source.width,source.height,0,0,canvas.width,canvas.height);
-  }
+  const previous=currentLevel;
+  try{
+    for(const level of [1,2]){
+      currentLevel=level;
+      const previewView={...view,x:0,z:400,height:120,pitch:0,bank:0,speed:0};
+      drawFlight({phase:'levelSelect',z:400,x:0,blocked:-1},previewView,0);
+      const card=$('levelArt'+level);
+      card.getContext('2d').drawImage(source,0,0,source.width,source.height,0,0,card.width,card.height);
+    }
+  }finally{currentLevel=previous;}
+
 }
 
 function startLevelSelection(newMode){
@@ -149,6 +156,8 @@ function startLevelSelection(newMode){
   selectedLevel=currentLevel=1;
   selectionCountdown=0;
   motion=makeMotion();
+  $('selectFlap').innerHTML=newMode==='body'?gestureIllustration('flap'):'';
+  $('selectFlap').hidden=newMode!=='body';
   captureLevelArtwork();
   updateSelectedCard();
   $('levelCountdown').hidden=true;
@@ -276,17 +285,27 @@ function playHey() {
 }
 
 function updateHUD() {
-  $('levelLabel').textContent='Level 0'+currentLevel;
+  $('altimeter').hidden=!['approach','chase','dive'].includes(game.phase);
+  const height=game.flightHeight??FLIGHT_HEIGHTS[1];
+  const band=height<(FLIGHT_HEIGHTS[0]+FLIGHT_HEIGHTS[1])/2?0:height<(FLIGHT_HEIGHTS[1]+FLIGHT_HEIGHTS[2])/2?1:2;
+  const falling=height>game.heightTarget+1;
+  $('altimeter').dataset.band=String(band);
+  $('altitudeText').textContent=(falling?'↓ ':'')+tr(['低空','中空','高空'][band])+(falling?' · '+tr('滑降中'):'');
+  const gate=nextGate(game);
+  $('ticketRoute').hidden=game.phase!=='chase';
+  $('ticketRoute').textContent=tr('薯条券')+' '+(game.ticketCount||0)+'/3'+(gate?'　'+gateHint(game,gate):'');
+  $('featherMeter').textContent=tr('飞羽')+'　'+('◆'.repeat(game.feathers??3))+('◇'.repeat(3-(game.feathers??3)));
+  $('levelLabel').textContent=tr('关卡')+' 0'+currentLevel;
   $('capacity').textContent=' / '+MAX_FRIES;
   $('routeProgress').value=limit(game.z/NEST_Z*100,0,100);
-  const zone=currentLevel===1?'Flight school / 飞行教学':game.z<800?'Takeoff / 起飞区':game.z<2100?'Tourists / 游客区':game.z<3800?'Picnic / 野餐区':game.z<5600?'Food street / 美食街':'Final escape / 最终逃亡';
-  $('zoneLabel').textContent=zone+' · SPEED '+Math.round(worldSpeed(game));
+  const zone=currentLevel===1?'飞行学校':game.z<800?'起飞区':game.z<2100?'游客区':game.z<3800?'野餐区':game.z<5600?'美食街':'回巢航线';
+  $('zoneLabel').textContent=tr(zone)+'  ·  '+tr('航速')+' '+Math.round(worldSpeed(game));
   const wanted=currentLevel===2?Math.min(5,Math.ceil(game.carry/2.4)):0;
   if(wanted>(game.wanted||0))tone([[220+wanted*90,0,.1],[300+wanted*90,.12,.1]]);
   game.wanted=wanted;
-  $('wantedLabel').textContent=currentLevel===2?'WANTED / 警戒 '+ '★'.repeat(wanted)+'☆'.repeat(5-wanted):'';
+  $('wantedLabel').textContent=currentLevel===2?tr('警戒')+' '+ '★'.repeat(wanted)+'☆'.repeat(5-wanted):'';
   const npc=game.npcs?.[game.npcIndex];
-  $('npcLabel').textContent=npc && ['approach','grab'].includes(game.phase)?npc.name+' · '+npc.stock+' fries / 根':'';
+  $('npcLabel').textContent=npc && ['approach','grab'].includes(game.phase)?tr(npc.name.split(' / ')[1])+' · '+npc.stock+tr(' 根薯条'):'';
   $('round').textContent = game.round;
   $('score').textContent = game.score;
   $('load').hidden = false;
@@ -334,6 +353,7 @@ function beginRound(newMode, restart = false) {
     heightDescending:false,lateralVelocity:0,descendInput:false,
     grabPending:0,palmReady:false,grabReady:false,pendingGrab:false,slow:0,flash:0,
     npcIndex:0,npcs:level.targets.map(n=>({...n,stock:n.stock,stolen:0,attack:null,escaped:false,skipped:false})),
+    feathers:3,impactTime:0,ticketCount:0,gates:level.gates.map(([z,lane,band])=>({z,lane,band,collected:false})),
     obstacles:level.obstacles.map(o=>({...o,state:'upcoming',passed:false}))};
   game.target=game.npcs[0].lane;game.blocked=game.target;
   Object.assign(view,{x:game.x,z:50,height:game.flightHeight,reach:0,pitch:0,bank:0,lift:0,wings:1,speed:0});
@@ -388,6 +408,16 @@ function refreshCue() {
       : game.carry ? tr('张开手掌继续抓取，或展翅逃跑')
         : motion.handStatus || tr('把一只手伸到胸前，掌心朝向摄像头'));
   } else if (game.phase === 'chase') {
+    const gate=nextGate(game), hazard=upcomingObstacle(game);
+    if(gate && (!hazard || gate.z<=hazard.z)){
+      cue(tr('穿过薯条券航门'),gateHint(game,gate));
+      return;
+    }
+    if(landingApproach(game) && !hazard){
+      const dx=nestX(game)-game.x;
+      cue(tr('落进鸟巢！'),Math.abs(dx)>NEST_HALF_WIDTH?tr(dx<0?'向左侧倾':'向右侧倾'):tr('对准了 · 停拍降到低空'));
+      return;
+    }
     if (game.attack && !game.attack.resolved) {
       cue(tr('向上逃跑！'),key ? tr('空格 / W · 拍翅升空') : tr('展开双臂，拍翅升空'));
     } else {
@@ -409,7 +439,7 @@ function refreshCue() {
   } else if (game.phase === 'hit') {
     cue(tr('薯条掉了！'));
   } else if (game.phase === 'home') {
-    cue(tr('落巢！'), '+'+game.deposited+tr(' 根薯条'));
+    cue(tr('落巢！'),game.landed?'+'+game.deposited+tr(' 根薯条'):'');
   }
 }
 
@@ -622,13 +652,17 @@ function resolveObstacleCrossings(from,to,timeFrom,timeTo) {
     if (sweptObstacleCollision(obstacle,game,from,to,timeFrom,timeTo)) {
       obstacle.state='hit';
       obstacle.passed=true;
+      const lostFry=game.carry>0;
+      game.feathers=Math.max(0,game.feathers-1);
+      game.impactTime=.8;
       game.carry=Math.max(0,game.carry-1);
       game.flash=.55;
       game.flashColor='#f5655c';
       game.slow=.65;
-      game.feedback=tr('擦碰！掉了 1 根');
+      game.feedback=tr(lostFry?'撞掉一羽、一根薯条！':'撞掉一根飞羽！');
       game.feedbackTime=1.25;
       tone([[140,0,.18,'sawtooth']]);
+      if(game.feathers===0){showResult(false,tr('羽毛放假，迫降收摊！'));return;}
     } else if (to.z > obstacle.z+OBSTACLE_DEPTH) {
       obstacle.state='cleared';
       obstacle.passed=true;
@@ -637,9 +671,7 @@ function resolveObstacleCrossings(from,to,timeFrom,timeTo) {
 }
 
 function arrive() {
-  game.deposited = game.carry;
-  game.score += game.carry;
-  game.carry = 0;
+  game.landed=false;
   game.flash = .49;
   game.flashColor = '#ffe098';
   setPhase('home');
@@ -647,10 +679,58 @@ function arrive() {
   refreshCue();
 }
 
+let ticketWallet={balance:0,shades:false};
+try{
+  const saved=JSON.parse(localStorage.getItem('gull-snack-tickets'));
+  if(saved && Number.isSafeInteger(saved.balance) && saved.balance>=0)
+    ticketWallet={balance:saved.balance,shades:saved.shades===true};
+}catch{}
+function saveTickets(){
+  try{localStorage.setItem('gull-snack-tickets',JSON.stringify(ticketWallet));}catch{}
+}
+function showTicketShop(){
+  stage.dataset.shades=String(ticketWallet.shades);
+  $('wallet').textContent=tr('薯条券')+' × '+ticketWallet.balance;
+  $('redeem').disabled=ticketWallet.shades||ticketWallet.balance<3;
+  $('redeem').textContent=tr(ticketWallet.shades?'墨镜已戴好':'3 张券换海鸥墨镜');
+}
+$('redeem').onclick=()=>{
+  if(ticketWallet.shades||ticketWallet.balance<3)return;
+  ticketWallet.balance-=3;ticketWallet.shades=true;
+  saveTickets();showTicketShop();
+};
+stage.dataset.shades=String(ticketWallet.shades);
+function nextGate(g){
+  return g.phase==='chase' && g.gates?.find(gate=>!gate.missed && !gate.collected && gate.z>=g.z && gate.z-g.z<460);
+}
+function gateHint(g,gate){
+  const side=tr(gate.lane<0?'左':'右'), band=tr(['低空','中空','高空'][gate.band]);
+  const delta=FLIGHT_HEIGHTS[gate.band]-g.flightHeight;
+  const verb=Math.abs(delta)<=25?tr('保持高度'):tr(delta>0?'拍翅升高':'停拍滑降');
+  return side+' · '+band+'  /  '+verb;
+}
+function passTicketGate(from){
+  const gate=game.gates?.find(gate=>!gate.missed && !gate.collected && gate.z>=from.z);
+  if(!gate || game.z<gate.z-85)return;
+  if(Math.abs(game.x-routeX(gate.lane))>48 || Math.abs(game.flightHeight-FLIGHT_HEIGHTS[gate.band])>25){
+    if(game.z>=gate.z){
+      gate.missed=true;
+      game.feedback=tr('漏券了！继续飞');game.feedbackTime=.85;
+    }
+    return;
+  }
+  gate.collected=true;game.ticketCount++;ticketWallet.balance++;saveTickets();
+  game.feedback=tr('薯条券')+' +1';game.feedbackTime=.8;
+  tone([[730,0,.09],[980,.09,.15]]);
+}
 function showResult(success, reason = '') {
   bodyLesson=null;showBodyLesson();
   game.carry = 0;
-  $('resultTitle').textContent = success ? (game.deposited ? tr('偷到了！') : tr('空爪回巢')) : reason;
+  const feast=success && game.deposited>0;
+  showTicketShop();
+  $('result').dataset.ending=feast?'feast':success?'empty':'miss';
+  $('resultTitle').textContent=feast?tr(game.deposited>=3?'全巢开席！':'一根也要掰着吃！'):success?tr('今日菜单：空气！'):reason;
+  if(feast)tone([[620,0,.10],[780,.13,.09],[620,.25,.09],[940,.39,.23]]);
   $('resultText').textContent = success
     ? tr('这趟带回 ')+game.deposited+tr(' 根。巢里共有 ')+game.score+tr(' 根薯条。')
     : tr('这趟的薯条掉了。巢里还有 ')+game.score+tr(' 根。');
@@ -667,6 +747,7 @@ function updateFlight(dt) {
   game.elapsed += dt;
   game.routeTime=(game.routeTime||0)+dt;
   game.flash = Math.max(0,game.flash-dt*1.9);
+  game.impactTime=Math.max(0,(game.impactTime||0)-dt);
   game.clawSnap = Math.max(0,game.clawSnap-dt);
   keyboardFlap = Math.max(0,keyboardFlap-dt);
   game.slow = Math.max(0,(game.slow || 0)-dt);
@@ -690,6 +771,7 @@ function updateFlight(dt) {
     if (linedUp !== isLinedUp(game)) refreshCue();
     game.z = Math.min(APPROACH_LIMIT,game.z+approachSpeed(game)*dt);
     resolveObstacleCrossings(from,{z:game.z,x:game.x,flightHeight:game.flightHeight},previousRouteTime,game.routeTime);
+    if(game.phase==='result')return;
     if (!game.ready && game.z >= TRAY_Z-323) {
       game.ready = true;
       if (isLinedUp(game)) tone([[690,0,.12]]);
@@ -714,16 +796,19 @@ function updateFlight(dt) {
     game.x = smooth(game.x,routeX(game.target),dt,9);
     advanceFlightHeight(game,dt,true);
     resolveObstacleCrossings(from,{z:game.z,x:game.x,flightHeight:game.flightHeight},previousRouteTime,game.routeTime);
+    if(game.phase==='result')return;
     if (progress === 1) beginGrab();
   } else if (game.phase === 'chase') {
     game.remaining -= dt;
-    const home = NEST_Z-85;
+    const home = NEST_Z;
     const from=frameFrom;
     updateHorizontal(dt,250);
     advanceFlightHeight(game,dt,mode==='keyboard'
       ? heldKeys.has('KeyS')||heldKeys.has('ArrowDown') : game.descendInput);
     game.z = Math.min(home,game.z+flightSpeed(game)*dt);
+    passTicketGate(from);
     resolveObstacleCrossings(from,{z:game.z,x:game.x,flightHeight:game.flightHeight},previousRouteTime,game.routeTime);
+    if(game.phase==='result')return;
     const next=game.npcs[game.npcIndex+1];
     if(next && game.z>=next.z-650){
       game.npcIndex++;game.target=next.lane;game.blocked=next.lane;
@@ -736,12 +821,22 @@ function updateFlight(dt) {
       showResult(false,tr('没赶回巢'));
       return;
     }
-    if (game.z >= home) arrive();
+    if(game.z>=home){
+      if(Math.abs(game.x-nestX(game))>NEST_HALF_WIDTH)showResult(false,tr('邻居家的外卖到了！'));
+      else if(game.flightHeight>LANDING_HEIGHT)showResult(false,tr('飞过站了，下一站南极！'));
+      else arrive();
+      return;
+    }
   } else if (game.phase === 'hit') {
     if (game.elapsed>.78) showResult(false,'BONK!!!');
   } else if (game.phase === 'home') {
-    game.z = Math.min(NEST_Z-46,game.z+75*dt);
-    if (game.elapsed > 1.0) showResult(true);
+    game.z=NEST_Z;
+    game.x=smooth(game.x,nestX(game),dt,6);
+    if(!game.landed && game.elapsed>=.78){
+      game.landed=true;game.deposited=game.carry;game.score+=game.carry;game.carry=0;
+      refreshCue();
+    }
+    if(game.elapsed>=2.15)showResult(true);
   }
   if (game.phase === 'grab' || game.phase === 'chase') updateAttack(dt);
   if (game.phase !== 'setup') updateHUD();
@@ -756,8 +851,15 @@ function updateView(dt) {
   view.reach=smooth(view.reach,reach,dt,9);
   view.x = game.x;
   const cameraResponse=Math.max(10,flightSpeed(game)/12);
-  view.z = smooth(view.z,game.z,dt,dive ? 16 : cameraResponse);
-  view.height = game.flightHeight;
+  // Hold the final composition on the frame that entered the results screen.
+  if(game.phase==='result')return;
+  const finalApproach=home||landingApproach(game);
+  const distanceToNest=NEST_Z-game.z;
+  const blend=finalApproach?limit(1-distanceToNest/460,0,1):0;
+  const ease=blend*blend*(3-2*blend);
+  view.z=smooth(view.z,game.z-248*ease,dt,dive?16:cameraResponse);
+  const eyeHeight=game.flightHeight-(FLIGHT_HEIGHTS[0]-32)*ease;
+  view.height=finalApproach?smooth(view.height,Math.max(32,eyeHeight),dt,6):game.flightHeight;
   const pitchTarget=low ? -92 : home ? -62 : chase ? -34 : 0;
   const bodyFeedback=mode==='body'&&['launch','approach','chase'].includes(game.phase);
   view.pitch = smooth(view.pitch,pitchTarget+(bodyFeedback?-inputLift*6:0),dt,bodyFeedback?12:5.2);
@@ -1551,8 +1653,9 @@ function tick(now) {
     ? tr('请后退或调整镜头，让双肩入镜（只有脸无法识别拍翅）')
     : tr('请让两侧手肘入镜，再上下拍动双臂');
   if(game.phase==='levelSelect'){
+    $('selectFlap').hidden=mode!=='body'||Boolean(selectionCountdown)||trackingPaused;
     $('levelSelectHint').textContent=trackingPaused?tr('追踪暂停，请回到镜头前继续')
-      :selectionCountdown?tr('保持姿势，倒计时中'):tr('左右倾斜切换 · 拍翅确认');
+      :selectionCountdown?tr('保持姿势，倒计时中'):mode==='keyboard'?tr('左右方向键切换 · 空格确认'):tr('侧倾选关 · 拍一下翅膀确认');
     $('levelSelectHint').hidden=Boolean(selectionCountdown)&&!trackingPaused;
     $('levelCountdown').hidden=!selectionCountdown;
     updateLevelSelection(dt);
@@ -1565,7 +1668,7 @@ function tick(now) {
   renderArmMonitor(now);
   if (game.phase==='setup') drawVideoPreview();
   if (game.phase==='calibrating') drawCalibrationPreview();
-  if (mode==='body' && stream && ['launch','result'].includes(game.phase)) {
+  if (mode==='body' && stream && game.phase==='launch') {
     drawMirror(video,paint,W,H,landmarks,Boolean(latestPose),true);
     if(game.phase==='launch'){
       const beat=(1+Math.sin(now/220))/2;
@@ -1584,6 +1687,21 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
+$('welcomeLanguage').onclick=()=>{
+  const select=$('language');
+  select.value=select.value==='en'?'zh-CN':'en';
+  select.onchange();
+  $('gullQuip').textContent=tr('看什么看？我只拿一根。');
+};
+let gullPokes=0;
+$('pokeGull').onclick=()=>{
+  const quips=['嘎！这根已经沾我口水了。','两根也算一小把吧？','别戳了，游客看过来了！'];
+  $('gullQuip').textContent=tr(quips[gullPokes++%quips.length]);
+  $('pokeGull').classList.remove('peck');
+  void $('pokeGull').offsetWidth;
+  $('pokeGull').classList.add('peck');
+  startAudio();tone([[430,0,.07,'triangle'],[670,.08,.09,'triangle']]);
+};
 $('enterPier').onclick=()=>{startAudio();setPhase('setup');$('cameraButton').focus();};
 $('cameraButton').onclick = () => {
   if (stream) {
