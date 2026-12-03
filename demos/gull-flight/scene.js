@@ -562,7 +562,7 @@ function drawRunnerObstacle(game,project,obstacle,focused){
     }
 }
 
-const LANDING_RUN=600, NEST_HALF_WIDTH=36, LANDING_HEIGHT=78;
+const LANDING_RUN=600, NEST_HALF_WIDTH=60;
 function nestX(g){return routeX(-g.blocked);}
 function landingApproach(g){return g.phase==='chase' && g.z>=NEST_Z-LANDING_RUN;}
 function drawNest(game,project,now) {

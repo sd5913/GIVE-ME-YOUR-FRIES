@@ -10,7 +10,7 @@ const seenObstacleTypes = new Set();
 const guideCopy = {
   flap: ['↕', '拍翅起飞', 'Flap to take off'],
   lean: ['↔', '侧倾对准游客', 'Lean toward the tourist'],
-  glide: ['↓', '停止拍翅，自然下降', 'Stop flapping to glide down'],
+  glide: ['↓', '下蹲下降', 'Squat to descend'],
   grab: ['✋ → ✊', '张开手掌，再握拳抓取', 'Open your palm, then close your fist to grab'],
   escape: ['↑', '展翅逃跑', 'Spread your wings to escape'],
   crates: ['↑', '拍翅飞越木箱', 'Flap over the crates'],
@@ -139,7 +139,7 @@ function updateGuide(g, now) {
   if(direction && mode==='body')panel.hidden=false;
   panel.dataset.direction=direction<0?'left':direction>0?'right':'';
   const art=hands?'palm':motionType;
-  const title=key==='gull'?tr('滑翔到低空避开海鸥'):key.startsWith('ticket')?gateHint(g,nextGate(g)):key==='land'?tr('对准了 · 停拍降到低空'):hands ? tr('快抢薯条！') :
+  const title=key==='gull'?tr('滑翔到低空避开海鸥'):key.startsWith('ticket')?gateHint(g,nextGate(g)):key==='land'?tr('已对准 · 保持航线自动落巢'):hands ? tr('快抢薯条！') :
     holdLane ? tr(direction<0?'保持左线':'保持右线') : direction ? tr(direction<0?'向左侧倾':'向右侧倾') : guideCopy[key]?.[document.documentElement.lang==='en'?2:1] ?? tr('注意避让');
   const heading=document.getElementById('lessonTitle');
   if(heading.textContent!==title)heading.textContent=title;

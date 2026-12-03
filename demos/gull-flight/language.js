@@ -1,5 +1,6 @@
 'use strict';
 const english = {
+  "下蹲下降":"Squat to descend","站直放低双肘":"Stand upright and lower your elbows","向下拍动确认":"Flap down to confirm","展开双肘，上下拍一次":"Spread your elbows and flap once",
   "拍翅确认重练动作":"Flap to practice the moves again",
   "侧倾选关或重练 · 拍一下翅膀确认":"Lean to choose a level or practice · Flap once to confirm",
   "返回模式选择":"Back to control modes","拍动双臂":"Flap your arms!","下一步":"Up next","跟着示范完成动作":"Copy the movement to continue.",
@@ -20,7 +21,7 @@ const english = {
   "两根也算一小把吧？":"Two still counts as a pinch, right?","别戳了，游客看过来了！":"Psst! The tourist is watching!",
   "关卡":"Level","飞行学校":"Flight School","起飞区":"Takeoff","游客区":"Boardwalk","野餐区":"Picnic","美食街":"Food street","回巢航线":"Home stretch","航速":"Speed","警戒":"Heat",
   "普通游客":"Tourist","警觉游客":"Lookout","薯条店老板":"Fry chef"," 根薯条":" fries",
-  "落进鸟巢！":"Land in the nest!","对准了 · 停拍降到低空":"Lined up · Stop flapping to land",
+  "落进鸟巢！":"Land in the nest!","已对准 · 保持航线自动落巢":"Lined up · Hold course to land",
   "邻居家的外卖到了！":"Wrong nest. Free delivery!","飞过站了，下一站南极！":"Missed the nest. Antarctica next!",
   "全巢开席！":"Feast for the flock!","一根也要掰着吃！":"Split that fry!","今日菜单：空气！":"Today’s special: air!",
 
@@ -106,7 +107,7 @@ const english = {
   "接近期间握拳也会被记住": "Close your fist during the approach and the grab will be saved",
   "张开手掌继续抓取，或展翅逃跑": "Open your palm to grab again, or spread your wings to escape",
   "滑翔到低空避开海鸥": "Glide low to pass beneath the gull",
-  "拍翅飞翔，侧倾绕开障碍；停止拍翅自然下降": "Flap to fly, lean around obstacles, and stop flapping to glide down",
+  "拍翅飞翔，侧倾绕开障碍，下蹲下降": "Flap to fly, lean around obstacles, and squat to descend",
   "张手再握拳": "Open, then close",
   "单手伸到胸前，张开五指后用同一只手握拳。": "Raise one hand to your chest. Open your palm, then make a fist with the same hand.",
   "展开双臂离开": "Spread your wings",

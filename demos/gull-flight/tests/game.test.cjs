@@ -437,7 +437,7 @@ run("game.z=2900;updateGuide(game,300)");
 assert.equal(run("$('lessonTitle').textContent"),'向左侧倾');
 console.log('PASS: first-level straight flight hits obstacles, guided flight clears all, turn cues persist.');
 
-for(const [offset,height,carry,ending] of [[0,65,1,'feast'],[0,65,0,'empty'],[40,65,3,'miss'],[0,155,3,'miss']]){
+for(const [offset,height,carry,ending] of [[0,65,1,'feast'],[0,65,0,'empty'],[45,215,3,'feast'],[75,65,3,'miss'],[0,155,3,'feast']]){
   run(`currentLevel=2;beginRound('body',true);setPhase('chase');game.npcIndex=2;
     game.z=NEST_Z-1;game.remaining=10;game.x=nestX(game)+${offset};game.laneFrom=game.x;
     game.laneTarget=-game.blocked;game.laneElapsed=0;game.flightHeight=game.heightFrom=game.heightTarget=${height};
@@ -445,7 +445,7 @@ for(const [offset,height,carry,ending] of [[0,65,1,'feast'],[0,65,0,'empty'],[40
   assert.equal(run("$('result').dataset.ending"),ending);
   assert.equal(run('game.score'),ending==='miss'?0:carry);
 }
-console.log('PASS: nest volume, missed lane, overshoot, empty landing and feast payout.');
+console.log('PASS: automatic landing from every altitude, missed lane, empty landing and feast payout.');
 
 run("ticketWallet={balance:0,shades:false};currentLevel=1;beginRound('body',true);setPhase('chase');game.z=1745;game.x=routeX(1);game.flightHeight=65;passTicketGate({z:1740})");
 assert.equal(run('game.ticketCount'),0);
@@ -502,15 +502,15 @@ assert.equal(run('game.phase'),'result');
 console.log('PASS: one feather per crash, empty-claw forced landing, reset and touchdown-only deposit.');
 
 // Folding should bypass the passive glide delay and stay active through both bands.
-run("beginRound('body',true);setPhase('approach');neutral={lift:-.27,angle:0};trackingPaused=false;game.flightHeight=game.heightFrom=game.heightTarget=215;game.heightLevel=2");
-run("trackMotion({span:1.05,lift:-.27,bothOut:.5,shoulderAngle:0,headAngle:null},20000);updateFlight(.016)");
+run("beginRound('body',true);setPhase('approach');neutral={lift:-.27,shoulderY:.3,torso:.3,shoulderAngle:0};trackingPaused=false;game.flightHeight=game.heightFrom=game.heightTarget=215;game.heightLevel=2");
+run("trackMotion({span:1.65,shoulderY:.38,lift:-.27,bothOut:.5,shoulderAngle:0,headAngle:null},20000);updateFlight(.016)");
 assert.equal(run('game.descendInput'),true);
 assert(run('game.flightHeight')<215);
-run("trackMotion({span:1.18,lift:-.27,bothOut:.59,shoulderAngle:0,headAngle:null},20016);for(let i=0;i<54;i++)updateFlight(1/60)");
+run("trackMotion({span:1.65,shoulderY:.35,lift:-.27,bothOut:.59,shoulderAngle:0,headAngle:null},20016);for(let i=0;i<54;i++)updateFlight(1/60)");
 assert.equal(run('game.flightHeight'),65);
-run("trackMotion({span:1.5,lift:-.27,bothOut:.75,shoulderAngle:0,headAngle:null},21000)");
+run("trackMotion({span:1.05,shoulderY:.31,lift:-.27,bothOut:.5,shoulderAngle:0,headAngle:null},21000)");
 assert.equal(run('game.descendInput'),false);
-console.log('PASS: folded wings descend immediately through both bands and release on spread.');
+console.log('PASS: shallow squat descends immediately, stays active through both bands and releases on standing.');
 for(const hz of [30,60,120]){
  const samples=run(`(()=>{
    const g={flightHeight:215,heightLevel:2};
@@ -526,14 +526,14 @@ run("beginRound('body',true);setPhase('approach');trackingPaused=false;game.z=TR
 assert.equal(run('game.phase'),'dive');
 run('for(let i=0;i<34;i++)updateFlight(1/60)');
 assert.equal(run('game.phase'),'grab');assert.equal(run('game.z'),run('TRAY_Z-105'));assert.equal(run('game.carry'),0);
-console.log('PASS: uninterrupted descent at 30/60/120 Hz; aligned wing fold swoops to the carton without auto-grabbing.');
+console.log('PASS: uninterrupted descent at 30/60/120 Hz; aligned descent swoops to the carton without auto-grabbing.');
 run(`currentLevel=1;beginRound('body',true);trackingPaused=false;
 neutral={lift:-.5,shoulderAngle:0,headAngle:0};const originalNeutral=neutral;
 const menuPose=(angle,lift,at)=>trackMotion({shoulderAngle:angle,headAngle:angle,lift,span:1.7},at);
 showResult(true);motion.raised=true;menuPose(0,.2,10200);menuPose(0,-.5,10300);
 for(let t=11000;t<41000;t+=50)menuPose(0,-.5,t);`);
 assert.equal(run('resultChoice'),'nextLevel');assert.equal(run('resultConfirmAt'),null);
-run('menuPose(0,.2,41050);menuPose(0,-.5,41100);menuPose(0,.2,41150);updateResultMenu(41300)');
+run('menuPose(0,.2,41050);trackMotion({span:null,shoulderAngle:0},41100);menuPose(0,-.5,41250);menuPose(0,.2,41300);updateResultMenu(41450)');
 assert.equal(run('selectionCountdown'),3);assert.equal(run('selectedLevel'),2);
 run('trackingPaused=true;updateLevelSelection(2)');
 assert.equal(run('selectionCountdown'),3);
@@ -564,3 +564,15 @@ run('latestPose=restPose;lastValidAt=25550;tick(25550)');
 assert(run('selectionCountdown<3'));
 run('updateLevelSelection(3);showResult(false);confirmMenu(26000);updateResultMenu(26200);updateLevelSelection(3)');
 assert.equal(run('cameraLifecycleCalls'),0);assert(run('neutral===originalNeutral'));
+
+run(`beginRound('body',true);setPhase('grab');trackingPaused=false;
+const quickHand=(shape,t)=>updateGrabHands([{arm:15,wrist:{x:.4,y:.5},inFront:true,shape}],t,.3,1);
+for(const t of [0,250]){
+  quickHand('Open_Palm',t);quickHand('Open_Palm',t+60);quickHand(null,t+120);
+  quickHand('Closed_Fist',t+180);quickHand('Closed_Fist',t+240);
+}
+quickHand('Closed_Fist',670);`);
+assert.equal(run('game.carry'),2);
+run("quickHand('Open_Palm',800);quickHand('Open_Palm',860);quickHand(null,1000);quickHand(null,1200);quickHand('Closed_Fist',1260);quickHand('Closed_Fist',1320)");
+assert.equal(run('game.carry'),2);
+console.log('PASS: fast repeated grips survive a half-closed frame, expire on prolonged uncertainty, and ignore a held fist.');

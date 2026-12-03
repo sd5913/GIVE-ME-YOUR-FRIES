@@ -24,6 +24,7 @@ let MAX_FRIES = 3;
 const TRACKING_GRACE = 320;
 const CALIBRATION_MS = 2000;
 const BODY_INPUT = Object.freeze({escapeSpan:1.5,escapeOut:.60,escapeMs:100,grabGuardMs:80,
+  squatEnter:.20,squatRelease:.10,menuSpan:1.15,menuTravel:.13,
   handGraceMs:900,handConfirmMs:33,flapSpan:1.25,flapTravel:.16,flapCooldownMs:120});
 const BODY_INPUT_PERF=Object.freeze({poseIntervalMs:50,handIntervalMs:60,poseWidth:480});
 const VISION_ROOTS = [
@@ -450,7 +451,7 @@ function refreshCue() {
   if(['approach','chase'].includes(game.phase) && hazard && (!gate || hazard.z<gate.z) &&
       !(game.attack && !game.attack.resolved && game.phase==='chase')){
     const kind=hazard.kind;
-    if(kind==='gull')cue(tr('停止拍翅，自然下降'),tr('滑翔到低空避开海鸥'));
+    if(kind==='gull')cue(tr(key?'停拍滑降':'下蹲下降'),tr('滑翔到低空避开海鸥'));
     else if(OBSTACLE_TYPES[kind].action==='flap')cue(tr('拍翅！飞过货箱'),key?tr('空格 / W · 向上飞'):tr('拍动双臂，飞越货箱'));
     else {
       const safe=kind==='cart'?hazard.lane:-hazard.lane;
@@ -468,7 +469,7 @@ function refreshCue() {
     } else if (!game.ready) {
       cue(tr('看准薯条'), tr('等薯条盒边缘亮起'));
     } else if(!key){
-      cue(game.grabReady?tr('张开手掌'):tr('停止拍翅，自然下降'),
+      cue(game.grabReady?tr('张开手掌'):tr('下蹲下降'),
         game.grabReady?tr('张开手掌'):tr('滑翔至低空并对准薯条盒'));
     } else {
       cue(tr('自动接近游客'),tr('对准薯条盒即可自动接近'));
@@ -491,13 +492,13 @@ function refreshCue() {
     }
     if(landingApproach(game) && !hazard){
       const dx=nestX(game)-game.x;
-      cue(tr('落进鸟巢！'),Math.abs(dx)>NEST_HALF_WIDTH?tr(dx<0?'向左侧倾':'向右侧倾'):tr('对准了 · 停拍降到低空'));
+      cue(tr('落进鸟巢！'),Math.abs(dx)>NEST_HALF_WIDTH?tr(dx<0?'向左侧倾':'向右侧倾'):tr('已对准 · 保持航线自动落巢'));
       return;
     }
     if (game.attack && !game.attack.resolved) {
       cue(tr('向上逃跑！'),key ? tr('空格 / W · 拍翅升空') : tr('展开双臂，拍翅升空'));
     } else {
-      cue(tr('沿栈道飞回巢穴'),key ? tr('空格 / W 拍翅 · A / D 侧倾 · S / ↓ 下降') : tr('拍翅飞翔，侧倾绕开障碍；停止拍翅自然下降'));
+      cue(tr('沿栈道飞回巢穴'),key ? tr('空格 / W 拍翅 · A / D 侧倾 · S / ↓ 下降') : tr('拍翅飞翔，侧倾绕开障碍，下蹲下降'));
     }
   } else if (game.phase === 'hit') {
     cue(tr('薯条掉了！'));
@@ -777,7 +778,7 @@ function nextGate(g){
 function gateHint(g,gate){
   const side=tr(gate.lane<0?'左':'右'), band=tr(['低空','中空','高空'][gate.band]);
   const delta=FLIGHT_HEIGHTS[gate.band]-g.flightHeight;
-  const verb=Math.abs(delta)<=25?tr('保持高度'):tr(delta>0?'拍翅升高':'停拍滑降');
+  const verb=Math.abs(delta)<=25?tr('保持高度'):tr(delta>0?'拍翅升高':(mode==='body'?'下蹲下降':'停拍滑降'));
   return side+' · '+band+'  /  '+verb;
 }
 function passTicketGate(from){
@@ -904,7 +905,6 @@ function updateFlight(dt) {
     }
     if(game.z>=home){
       if(Math.abs(game.x-nestX(game))>NEST_HALF_WIDTH)showResult(false,tr('邻居家的外卖到了！'));
-      else if(game.flightHeight>LANDING_HEIGHT)showResult(false,tr('飞过站了，下一站南极！'));
       else arrive();
       return;
     }
@@ -1049,7 +1049,7 @@ function updateLeanControl(pose,now){
 }
 
 function trackMotion(pose, now) {
-  if (motion.poseAt!==null && now-motion.poseAt>120) {
+  if (motion.poseAt!==null && now-motion.poseAt>(menuPhase()?TRACKING_GRACE:120)) {
     motion.leanCandidate=0;
     motion.steerDirection=0;
     motion.escapeAt=null;
@@ -1059,14 +1059,21 @@ function trackMotion(pose, now) {
   }
   motion.poseAt=now;
   if(menuPhase() && (selectionCountdown||resultConfirmAt!==null))return;
+  if(menuPhase() && pose.span!==null){
+    if(now-motion.menuElbowsAt>TRACKING_GRACE){motion.raised=false;motion.flapLow=motion.flapPeak=null;}
+    motion.menuElbowsAt=now;
+  }
   if(game.phase==='result'&&!resultNeutral){
     if(now<resultGuardUntil||pose.span===null)return;
-    if(Math.abs(pose.shoulderAngle-neutral.shoulderAngle)<=LEAN_CONTROL.neutralDegrees &&
-      pose.lift<=(neutral.lift??-.27)+BODY_INPUT.flapTravel)resultNeutral=true;
+    if(Math.abs(pose.shoulderAngle-neutral.shoulderAngle)<=LEAN_CONTROL.flightNeutral &&
+      pose.lift<=(neutral.lift??-.27)+BODY_INPUT.flapTravel){
+      resultNeutral=true;
+      motion.flapLow=pose.lift;
+    }
     return;
   }
   if(menuPhase() && pose.span===null){
-    motion.raised=false;motion.flapLow=motion.flapPeak=null;motion.leanCandidate=0;
+    motion.leanCandidate=0;
     return;
   }
   if(game.phase==='handPractice'){
@@ -1081,8 +1088,10 @@ function trackMotion(pose, now) {
     if(action!=='flap')return;
   }
   if(game.phase!=='handPractice')updateLeanControl(pose,now);
+  const flightPhase=game.phase==='approach'||game.phase==='chase';
+  const drop=(pose.shoulderY-neutral.shoulderY)/neutral.torso;
+  game.descendInput=flightPhase && drop>(game.descendInput?BODY_INPUT.squatRelease:BODY_INPUT.squatEnter);
   if (pose.span === null) {
-    game.descendInput=false;
     motion.escapeAt = null;
     motion.raised = false;
     motion.flapPeak=motion.flapLow=null;
@@ -1092,24 +1101,25 @@ function trackMotion(pose, now) {
   inputSpread = limit((pose.span-1.06)/.7,0,1);
   const relativeLift=pose.lift-(neutral.lift ?? -.27);
   inputLift = limit(relativeLift*1.6,-1,1);
-  // Elbow span is normalized by shoulder width. Separate entry/release thresholds
-  // keep small tracking fluctuations from retriggering a descent.
-  game.descendInput=['approach','chase'].includes(game.phase) &&
-    pose.span < (game.descendInput ? 1.24 : 1.12);
+  if(game.descendInput){
+    motion.raised=false;motion.flapLow=motion.flapPeak=null;
+    motion.currentAction='下蹲下降';
+    return;
+  }
   if(Math.abs(inputLift)>.2)motion.currentAction=inputLift>0?'拍翅上行':'拍翅下行';
   else motion.currentAction='停止拍翅，自然下降';
   if(menuPhase()){
-    if(pose.span>BODY_INPUT.flapSpan){
+    if(pose.span>BODY_INPUT.menuSpan){
       motion.flapPeak??=pose.lift;
       motion.flapLow??=pose.lift;
       if(!motion.raised){
         motion.flapLow=Math.min(motion.flapLow,pose.lift);
-        if(pose.lift-motion.flapLow>=BODY_INPUT.flapTravel||relativeLift>BODY_INPUT.flapTravel){
+        if(pose.lift-motion.flapLow>=BODY_INPUT.menuTravel){
           motion.raised=true;motion.flapPeak=pose.lift;motion.flapStartedAt=now;
         }
       }else{
         motion.flapPeak=Math.max(motion.flapPeak,pose.lift);
-        if(motion.flapPeak-pose.lift>=BODY_INPUT.flapTravel&&now-motion.lastFlapAt>=BODY_INPUT.flapCooldownMs){
+        if(motion.flapPeak-pose.lift>=BODY_INPUT.menuTravel&&now-motion.lastFlapAt>=BODY_INPUT.flapCooldownMs){
           motion.raised=false;motion.flapLow=pose.lift;motion.lastFlapAt=now;
           motion.currentAction='拍翅确认';
           confirmMenu(now);
@@ -1175,7 +1185,7 @@ function classifyHand(points, aspect, category) {
   return null;
 }
 
-const GRAB_INPUT = Object.freeze({stableMs:100, graceMs:300, cooldownMs:200});
+const GRAB_INPUT = Object.freeze({stableMs:50, graceMs:300, cooldownMs:120});
 const PRACTICE_STEPS=[
   {action:'flap',goal:3,title:'拍动双臂',help:'请让两侧手肘入镜，再上下拍动双臂'},
   {action:'left',goal:1,title:'向左侧倾',help:'先站直，再向左侧倾并保持片刻'},
@@ -1315,18 +1325,23 @@ function updateGrabHands(hands,now,torso,aspect){
     const grip=tracks.get(id) ?? {armed:false, pending:false,lastClose:-Infinity};
     tracks.set(id,grip);
     grip.seen=now;grip.wrist=hand.wrist;
-    if(!hand.shape){grip.armed=false;grip.candidate=null;continue;}
+    if(!hand.shape){
+      grip.candidate=null;
+      if(now-grip.lastPalm>GRAB_INPUT.graceMs)grip.armed=false;
+      continue;
+    }
+    if(grip.armed && now-grip.lastPalm>GRAB_INPUT.graceMs)grip.armed=false;
     if(grip.candidate!==hand.shape){
       grip.candidate=hand.shape;grip.since=now;continue;
     }
     if(now-grip.since<GRAB_INPUT.stableMs)continue;
     if(hand.shape==='Open_Palm'){
       if(!grip.armed)confirmArmAction('已识别张手');
-      grip.armed=true;
+      grip.armed=true;grip.lastPalm=now;
       if(game.phase==='approach' && game.grabReady){game.palmReady=true;beginDive();}
     }else if(grip.armed){
-      grip.armed=false;
       if(now-grip.lastClose<GRAB_INPUT.cooldownMs)continue;
+      grip.armed=false;
       grip.lastClose=now;
       if(game.phase==='handPractice')practiceInput('grab',now);
       if(game.phase==='dive'){grip.pending=true;game.pendingGrab=true;}
@@ -1361,7 +1376,7 @@ function detectHand(pose, aspect, now) {
 }
 
 function newCalibration() {
-  return {started:null,lastSample:null,count:0,x:0,shoulderY:0,lean:0,shoulderAngle:0,headAngle:0,headCount:0,lift:0};
+  return {started:null,lastSample:null,count:0,x:0,torso:0,shoulderY:0,lean:0,shoulderAngle:0,headAngle:0,headCount:0,lift:0};
 }
 
 function recordCalibration(pose, now) {
@@ -1373,6 +1388,7 @@ function recordCalibration(pose, now) {
     Math.abs(pose.shoulderAngle-calibration.shoulderAngle/calibration.count)>8 ||
     Math.abs(pose.lift-calibration.lift/calibration.count)>.14
   );
+  if((!pose || pose.span===null) && calibration.count && now-calibration.lastSample<=TRACKING_GRACE)return;
   if (!pose || pose.span===null || unstable) {
     calibration = newCalibration();
     bar.value = 0;
@@ -1382,6 +1398,7 @@ function recordCalibration(pose, now) {
   if(calibration.started===null) $('calibrationHint').textContent=tr('已看到双肩和双肘，请保持不动直到进度条走满。');
   calibration.started ??= now;
   calibration.lastSample=now;
+  calibration.torso+=pose.torso;
   calibration.shoulderY+=pose.shoulderY;
   calibration.x += pose.x;
   calibration.lean += pose.lean;
@@ -1395,6 +1412,7 @@ function recordCalibration(pose, now) {
   bar.value = Math.min(1,(now-calibration.started)/CALIBRATION_MS);
   if (bar.value < 1) return;
   neutral = {
+    torso:calibration.torso/calibration.count,shoulderY:calibration.shoulderY/calibration.count,
     lift:calibration.lift/calibration.count,
     lean:calibration.lean/calibration.count,
     shoulderAngle:calibration.shoulderAngle/calibration.count,
@@ -1468,7 +1486,7 @@ function updatePose(now) {
     motion.leanCandidate=0;
     motion.steerDirection=0;
     motion.escapeAt=null;
-    motion.raised=false;
+    if(!menuPhase())motion.raised=false;
     motion.candidate=null;
     motion.flapStartedAt=null;
     motion.currentAction='未识别姿态';
@@ -1480,9 +1498,11 @@ function updatePose(now) {
   if (mode==='body' && neutral && ['handPractice','levelSelect','result','launch','approach','dive','grab','chase'].includes(game.phase)) {
     if (trackingPaused) {
       trackingPaused = false;
-      motion = makeMotion();
-      if(game.phase==='levelSelect')motion.selectionArmed=false;
-      if(game.phase==='result')resultNeutral=false;
+      if(!menuPhase() || now-(motion.menuElbowsAt ?? -Infinity)>TRACKING_GRACE){
+        motion = makeMotion();
+        if(game.phase==='levelSelect')motion.selectionArmed=false;
+        if(game.phase==='result')resultNeutral=false;
+      }
       game.clawOpen = false;
       game.lean = 0;
       refreshCue();
@@ -1693,7 +1713,9 @@ function renderArmMonitor(now){
   const recentAction=now<motion.armLabelUntil && full ? motion.armLabel : '';
   const steering=full && ['approach','chase'].includes(game.phase) ? motion.steerDirection : 0;
   const confirmed=Boolean(recentAction || steering);
-  const label=tr(!pose?'等待手臂入镜':!full?'请让双肘入镜':recentAction || (steering?
+  const menuHint=menuPhase() && full && !selectionCountdown && (
+    game.phase==='result'&&!resultNeutral?'站直放低双肘':motion.raised?'向下拍动确认':'展开双肘，上下拍一次');
+  const label=tr(!pose?'等待手臂入镜':!full?'请让双肘入镜':menuHint || recentAction || (steering?
       (steering<0?'已识别左倾':'已识别右倾'):!seen(15)||!seen(16)?'手腕未完全入镜':'手臂追踪中'));
   if(lastArmFrame===pose && lastArmLabel===label && armCaption.textContent===label)return;
   lastArmFrame=pose;lastArmLabel=label;
