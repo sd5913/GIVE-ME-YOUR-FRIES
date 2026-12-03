@@ -1817,4 +1817,5 @@ updateCameraButtons();
 if (new URLSearchParams(window.location.search).get('mode') === 'keyboard') {
   beginRound('keyboard',true);
 }
-requestAnimationFrame(tick);
+// The scene decoration script follows this one in the page.
+document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(tick),{once:true});
