@@ -509,3 +509,19 @@ assert.equal(run('game.flightHeight'),65);
 run("trackMotion({span:1.5,lift:-.27,bothOut:.75,shoulderAngle:0,headAngle:null},21000)");
 assert.equal(run('game.descendInput'),false);
 console.log('PASS: folded wings descend immediately through both bands and release on spread.');
+for(const hz of [30,60,120]){
+ const samples=run(`(()=>{
+   const g={flightHeight:215,heightLevel:2};
+   const heights=[];
+   for(let i=0;i<${hz}/2;i++){advanceFlightHeight(g,1/${hz},true);heights.push(g.flightHeight);}
+   return heights;
+ })()`);
+ assert.equal(samples.at(-1),65);
+ for(let i=1;i<samples.length;i++)if(samples[i]>130 && samples[i]<175)
+   assert((samples[i-1]-samples[i])*hz>300,'continuous speed across middle band');
+}
+run("beginRound('body',true);setPhase('approach');trackingPaused=false;game.z=TRAY_Z-425;game.flightHeight=215;game.heightLevel=2;game.descendInput=true;updateFlight(.016)");
+assert.equal(run('game.phase'),'dive');
+run('for(let i=0;i<34;i++)updateFlight(1/60)');
+assert.equal(run('game.phase'),'grab');assert.equal(run('game.z'),run('TRAY_Z-105'));assert.equal(run('game.carry'),0);
+console.log('PASS: uninterrupted descent at 30/60/120 Hz; aligned wing fold swoops to the carton without auto-grabbing.');

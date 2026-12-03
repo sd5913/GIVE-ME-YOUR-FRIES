@@ -530,12 +530,12 @@ function flap(triggeredAt=performance.now()) {
   }
 }
 
-function beginDive() {
-  if (!canAct() || game.phase !== 'approach' || !game.ready || !isLinedUp(game)) return;
+function beginDive(folded=false) {
+  if (!canAct() || game.phase !== 'approach' || !(folded ? TRAY_Z-game.z<=FOLD_DIVE_RANGE : game.ready) || !isLinedUp(game)) return;
   setPhase('dive');
   game.diveFrom = game.z;
-  game.diveEntrySpeed = Math.min(game.approachVelocity||0,2*(TRAY_Z-105-game.z)/DIVE_SECONDS);
-  setFlightHeight(game,0);
+  game.diveDuration=folded?FOLD_DIVE_SECONDS:DIVE_SECONDS;
+  game.diveEntrySpeed = Math.min(game.approachVelocity||0,2*(TRAY_Z-105-game.z)/game.diveDuration);
   playWind();
   refreshCue();
 }
@@ -796,8 +796,8 @@ function updateFlight(dt) {
     const from=frameFrom;
 
     updateHorizontal(dt,230);
-    advanceFlightHeight(game,dt,mode==='keyboard'
-      ? heldKeys.has('KeyS')||heldKeys.has('ArrowDown') : game.descendInput);
+    const folded=mode==='keyboard' ? heldKeys.has('KeyS')||heldKeys.has('ArrowDown') : game.descendInput;
+    advanceFlightHeight(game,dt,folded);
     refreshCue();
     game.z = Math.min(APPROACH_LIMIT,game.z+flightSpeed(game)*dt);
     game.approachVelocity=dt>0?(game.z-from.z)/dt:0;
@@ -814,13 +814,15 @@ function updateFlight(dt) {
       game.grabReady=grabReady;
       refreshCue();
     }
+    if(folded && TRAY_Z-game.z<=FOLD_DIVE_RANGE && isLinedUp(game) &&
+       !game.obstacles.some(o=>!o.passed && o.z+OBSTACLE_DEPTH>=game.z && o.z<=APPROACH_LIMIT))beginDive(true);
     if(game.grabReady&&game.palmReady&&game.phase==='approach')beginDive();
     if (mode==='keyboard' && game.ready && isLinedUp(game) && game.z>=APPROACH_LIMIT) beginDive();
   } else if (game.phase === 'dive') {
     const from=frameFrom;
-    const progress = limit(game.elapsed/DIVE_SECONDS,0,1);
+    const progress = limit(game.elapsed/game.diveDuration,0,1);
     game.z = game.diveFrom+(TRAY_Z-105-game.diveFrom)*progress*progress*(3-2*progress)
-      +game.diveEntrySpeed*DIVE_SECONDS*progress*(1-progress)**2;
+      +game.diveEntrySpeed*game.diveDuration*progress*(1-progress)**2;
     game.x = smooth(game.x,routeX(game.target),dt,9);
     advanceFlightHeight(game,dt,true);
     resolveObstacleCrossings(from,{z:game.z,x:game.x,flightHeight:game.flightHeight},previousRouteTime,game.routeTime);
@@ -888,7 +890,7 @@ function updateView(dt) {
   view.z=smooth(view.z,game.z-248*ease,dt,dive?16:cameraResponse);
   const eyeHeight=game.flightHeight-(FLIGHT_HEIGHTS[0]-32)*ease;
   view.height=finalApproach?smooth(view.height,Math.max(32,eyeHeight),dt,6):game.flightHeight;
-  const diveBlend=dive?limit(game.elapsed/DIVE_SECONDS,0,1):1;
+  const diveBlend=dive?limit(game.elapsed/game.diveDuration,0,1):1;
   const pitchTarget=low ? -92*diveBlend*diveBlend*(3-2*diveBlend) : home ? -62 : chase ? -34 : 0;
   const bodyFeedback=mode==='body'&&['launch','approach','chase'].includes(game.phase);
   view.pitch = smooth(view.pitch,pitchTarget+(bodyFeedback?-inputLift*6:0),dt,bodyFeedback?12:5.2);
@@ -902,7 +904,8 @@ function updateView(dt) {
     : game.phase==='approach'&&game.z<APPROACH_LIMIT ? .42+.58*boostRatio : 0;
   const wingFlutter=chase ? Math.sin(game.elapsed*22)*(.04+.08*boostRatio) : 0;
   view.speed = smooth(view.speed,speedTarget,dt,5);
-  view.wings = smooth(view.wings,low ? .16 : Math.max(.62,inputSpread)-wingFlutter,dt,mode==='body'?20:10);
+  const foldedWings=mode==='body'?game.descendInput:heldKeys.has('KeyS')||heldKeys.has('ArrowDown');
+  view.wings = smooth(view.wings,low || foldedWings ? .16 : Math.max(.62,inputSpread)-wingFlutter,dt,mode==='body'?20:10);
 }
 
 function readPose(points, aspect) {
@@ -1196,7 +1199,7 @@ function updatePractice(now){
 
 function trackHand(result, pose, aspect, crop, now) {
   const preparing=game.phase==='approach'&&game.grabReady;
-  const diving=game.phase==='dive'&&game.palmReady;
+  const diving=game.phase==='dive';
   if (game.phase!=='grab'&&game.phase!=='handPractice'&&!preparing&&!diving) return;
   const distance = (a,b) => Math.hypot((a.x-b.x)*aspect,a.y-b.y);
   const fullFrame = point => ({x:crop.x+point.x*crop.width,y:crop.y+point.y*crop.height});

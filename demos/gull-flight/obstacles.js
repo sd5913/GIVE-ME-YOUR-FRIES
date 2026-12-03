@@ -14,7 +14,8 @@ const FLIGHT_HEIGHTS=[65,155,215];
 const HEIGHT_TRANSITION_SECONDS=.3;
 const LANE_TRANSITION_SECONDS=.75;
 const GLIDE_START_SECONDS=1.05;
-const GLIDE_NEXT_STEP_SECONDS=.43;
+const FOLD_SECONDS=.46, COAST_SECONDS=.94;
+const FOLD_DIVE_RANGE=430, FOLD_DIVE_SECONDS=.55;
 const DIVE_SECONDS=1.20;
 const OBSTACLE_REACTION_SECONDS=RUNNER.reactionSeconds;
 const OBSTACLE_DEPTH=RUNNER.depth;
@@ -48,7 +49,9 @@ function flightSpeed(g){
 }
 function setFlightHeight(g,level){
  const next=limit(level,0,FLIGHT_HEIGHTS.length-1);
- if(next===g.heightLevel)return;
+ if(next===g.heightLevel && !g.descent)return;
+ g.descent=null;
+ g.heightFlapTimer=0;
  g.heightLevel=next;
  g.heightFrom=g.flightHeight??FLIGHT_HEIGHTS[1];
  const descendingTime=g.phase==='dive' ? .72 : .43;
@@ -61,16 +64,24 @@ function advanceFlightHeight(g,dt,descending=false){
  g.heightLevel??=1;
  g.flightHeight??=FLIGHT_HEIGHTS[g.heightLevel];
  g.heightTarget??=FLIGHT_HEIGHTS[g.heightLevel];
- if(descending && (!g.heightDescending || g.heightElapsed>=g.heightDuration))setFlightHeight(g,g.heightLevel-1);
- g.heightDescending=descending;
- if(descending)g.heightFlapTimer=0;
- else{
  g.heightFlapTimer=(g.heightFlapTimer||0)+dt;
- if(g.heightFlapTimer>=(g.gliding?GLIDE_NEXT_STEP_SECONDS:GLIDE_START_SECONDS)&&g.heightLevel>0){
-  setFlightHeight(g,g.heightLevel-1);
-  g.gliding=true;
-  g.heightFlapTimer=0;
- }
+ if(descending || g.heightFlapTimer>=GLIDE_START_SECONDS || g.descent){
+   const floor=FLIGHT_HEIGHTS[0];
+   if(!g.descent || (descending && !g.descent.fast)){
+     const drop=Math.max(0,g.flightHeight-floor);
+     const duration=Math.max(.12,(descending?FOLD_SECONDS:COAST_SECONDS)*Math.sqrt(drop/150));
+     const speed=limit(g.descent?.speed||0,0,2*drop/duration);
+     g.descent={start:g.flightHeight,drop,duration,entrySpeed:speed,speed,elapsed:0,fast:descending};
+   }
+   const d=g.descent;
+   d.elapsed=Math.min(d.duration,d.elapsed+dt);
+   const t=d.elapsed/d.duration;
+   // One curve to the floor. Height bands describe position, never pause the motion.
+   g.flightHeight=d.start-d.drop*t*t*(3-2*t)-d.entrySpeed*d.duration*t*(1-t)**2;
+   d.speed=6*d.drop*t*(1-t)/d.duration+d.entrySpeed*(1-t)*(1-3*t);
+   g.heightLevel=g.flightHeight>=185?2:g.flightHeight>=110?1:0;
+   g.heightTarget=floor;
+   return;
  }
  g.heightDuration??=HEIGHT_TRANSITION_SECONDS;
  g.heightElapsed=Math.min(g.heightDuration,(g.heightElapsed||0)+dt);
@@ -87,8 +98,8 @@ function applyFlapLift(g){
 function worldSpeed(g){
  if(g.phase==='approach'||g.phase==='chase')return flightSpeed(g);
  if(g.phase==='dive'){
-  const t=limit(g.elapsed/DIVE_SECONDS,0,1);
-  return (TRAY_Z-105-g.diveFrom)*6*t*(1-t)/DIVE_SECONDS + g.diveEntrySpeed*(1-t)*(1-3*t);
+  const t=limit(g.elapsed/g.diveDuration,0,1);
+  return (TRAY_Z-105-g.diveFrom)*6*t*(1-t)/g.diveDuration + g.diveEntrySpeed*(1-t)*(1-3*t);
  }
  if(g.phase==='home')return 75;
  return 0;
