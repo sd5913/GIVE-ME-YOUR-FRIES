@@ -1,129 +1,90 @@
 # GIVE ME YOUR FRIES! 🍟
 
-**Game version v2.4** · **Last updated 19 November 2026 (UTC+8)**
+**Main submission: first-person full-body game v35** · **Updated 3 December 2026 (UTC+8)**
 
-[English](#english) · [简体中文](#简体中文) · [Changelog / 更新日志](CHANGELOG.md) · [Full-body demo / 全身体感 Demo](docs/full-body-big-screen-plan.md)
+## Play now
+
+**[▶ Open the full-body game](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/)**
+
+The link opens the playable game directly. Allow camera access, choose your camera, calibrate your standing pose, then start. If GitHub Pages has not finished its first deployment, use the [game source](demos/gull-flight/index.html) through a local server.
+
+![Full-body game setup with camera and controls](docs/images/setup-and-controls.webp)
 
 ## English
 
-**First-person full-body demo v35 · Updated 1 December 2026.** Flap to fly and escape, steal fries from a visitor who gradually turns red, then fly over crates and steer around signs on the longer pier. Body and keyboard modes share the same map. [Open the demo source](demos/gull-flight/index.html) · [Controls and local setup](docs/full-body-big-screen-plan.md) · [Previous first-person demo](demos/archive/gull-flight-before-runner-2026-11-19/index.html). Download the whole repository and serve it locally to play. The original game below is preserved.
+In v35 you play as a seagull from a first-person view. Flap your arms to take off, lean toward a visitor carrying fries, tuck your elbows to dive, open and close one hand to grab fries, then spread both arms and fly away. The visitor gradually turns red and attacks if you stay too long. Bring the fries back along the pier, clear the crates and steer around signs to reach the nest.
 
-Fly a seagull around the harbor, steal fries with its feet, and deliver them to your nest. Play a solo challenge or compete with a friend on the same map.
+The game has two input modes on the same map:
 
-### 1. Download and open the game
-
-Open the [game file](GIVE_ME_YOUR_FRIES_DUO_GESTURE.html) on GitHub, choose **Download raw file**, and open the downloaded HTML in Chrome. If Chrome blocks camera access for the local file, run `python3 -m http.server 8000` in the folder containing the HTML and open the game through [localhost](http://localhost:8000/GIVE_ME_YOUR_FRIES_DUO_GESTURE.html).
-
-### 2. Choose a mode and set your avatar
-
-- **Solo (单人模式)** gives you one gull and one nest. In webcam mode, use the entire camera frame.
-- **Duo (双人模式)** gives each player a gull and a nest on the same map. Both players share one webcam. P1 wears a gold hat and starts on the left of the webcam preview. P2 wears a blue scarf and starts on the right. Both gulls can fly anywhere on the map.
-- **Take a photo.** Click **开启摄像头** to turn on the camera. In Solo, use the center guide. In Duo, each player uses their own guide. Line up your eyebrows with the two brow lines and your mouth with the beak. Click **拍摄头像** to take the photo. Check the gull portrait on your player card as the game aligns the photo. Click again to retake it. You can also upload a photo or click **使用默认头像** to use the default avatars. Photos stay in the current page session.
-
-![Game setup screen with Solo and Duo modes, webcam portrait guides, captured avatars, and the gesture and keyboard start buttons](docs/images/setup-and-controls.webp)
-
-![The captured portraits on the gold-hat and blue-scarf seagulls during play](docs/images/avatar-preview.webp)
-
-*The game aligns the player’s eyebrows and mouth with the gull’s eyebrows and beak. These screenshots use generated demo portraits.*
-
-### 3. Choose how to play
-
-| Start option | What to do |
-| --- | --- |
-| **Camera gesture tutorial (摄像头手势教学)** | Allow camera access and wait for the hand-tracking model to load. The first load requires internet access. In Duo, each player holds one hand on their side of the preview. The outline over each hand shows which gull it controls. The tutorial waits for hand detection before proceeding. |
-| **Keyboard tutorial (键盘教学)** | Select your avatars or the default portraits, then practice using the keyboard. |
-
-The tutorial guides you through identifying your gull and nest, flying into your colored practice circle, collecting one fry, releasing to return home, and escaping a visitor warning circle. Each step checks the actual action. Duo waits for both players to finish. Completed exercises advance automatically, and the final three-second countdown starts round one.
-
-The match timer stays paused during practice. The dodge exercise gives five seconds and repeats when needed. Practice scores reset when the match begins. Use **跳过练习，开始比赛** to begin immediately. If the camera or model cannot start, setup displays a message so you can retry or choose the keyboard tutorial.
-
-If you are already playing with gestures and want to change controls, click **切换键盘** to switch to the keyboard.
-
-### 4. Fly, grab fries, and return to your nest
-
-| Action | Gesture | Keyboard |
+| Action | Full-body camera | Keyboard fallback |
 | --- | --- | --- |
-| Fly | Move your open hand. | Move with **WASD** for P1 or the **arrow keys** for P2. |
-| Grab fries | Near a tray, pinch your thumb and index finger. | Near a tray, hold **F** for P1 or **K** for P2. |
-| Return to the nest | With fries in your claws, open your hand while it is still in the frame. | With fries in your claws, release **F** or **K**. |
+| Take off / escape | Flap both arms | W or Space |
+| Steer | Lean left or right | A / D or arrow keys |
+| Dive | Tuck both elbows | Automatic when lined up |
+| Grab one fry | Open one hand, then make a fist | E |
+| Fly over crates | Flap again to climb | W or Space |
+| Return home | Keep flying to the nest | Same controls |
 
-A gull can carry up to four fries. If your hand leaves the camera frame, the gull stays where it is until you bring your hand back. You can reposition trays on land with a mouse or touchscreen. A tray dropped into the water returns to its previous position. In Duo, diving into the other gull can knock fries out of its claws.
+Each successful grab adds one fry to the claws. You can grab more or escape immediately. The first grab makes the visitor notice you; the configured attack warning starts after the target’s trigger amount. Being hit drops the fries carried on that trip, while fries already delivered to the nest stay scored.
 
-![The shared harbor with two gulls, two nests, and fry trays](docs/images/shared-harbor.webp)
+![First-person gull avatar and visitor gameplay](docs/images/avatar-preview.webp)
 
-### 5. Escape the red circle and bank your score
+The guide is an overlay only: it never pauses the timer, blocks input, waits for a button, or changes the game state. Actions already learned use a compact icon and text. New obstacles show a short animated hint the first time they appear.
 
-The first fry alerts a nearby visitor. An exclamation mark appears above the visitor, and a red circle with a countdown marks the attack area. **Fly out before the countdown reaches zero.** The three rounds give you **1.65**, **1.50**, and **1.35 seconds** to escape.
+## Level 01 — Flight school
 
-![A visitor and the red warning circle with its escape countdown](docs/images/visitor-warning.webp)
+The first-person harbor route teaches the complete loop: flap, lean toward the visitor, dive, grab, escape, fly over crates, steer around the **NO SEAGULLS** sign, and land at the nest. Level 01 keeps the original short challenge and is the recommended first play.
 
-A gull still inside the circle at zero is briefly stunned and drops every fry it is carrying. Once you reach your nest and deliver the fries, each one adds one point. Those points stay in your score if you are hit later.
+## Level 02 — The Great Fry Heist
 
-### 6. Finish the match or play again
+The longer route ends at distance 8000 and takes roughly 75–100 seconds. It contains three optional targets and a 12-fry carrying limit:
 
-The three rounds last **65, 75, and 85 seconds**. When a round ends, the game shows the points earned in that round and the running total. Click **下一关** to start the next round. In Duo, the player with the higher total after all three rounds wins.
+- ordinary visitor: 3 fries, attack after the second, 2.8-second warning;
+- watchful visitor: 4 fries, attack after the first, 2.4-second warning;
+- fry-shop owner: 6 fries, attack after the second, 2.2-second warning.
 
-Click **再来一局** on the final screen to play again. During a match, **重新开局** restarts at round one and resets the score. **模式与头像** takes you back to setup.
+The route moves through takeoff, tourist, picnic, food-street and final-escape zones. It adds high crate stacks, umbrellas, bunting, restaurant signs, a moving cart, rival gulls and alternating NO SEAGULLS signs. Collisions remove one carried fry and briefly slow the gull; each obstacle can only penalize once.
+
+![Visitor warning and red attack feedback](docs/images/visitor-warning.webp)
+
+The five-level Wanted meter in Level 02 responds to the current carried amount. It changes visitor expressions, background reactions and the chase presentation without creating unavoidable attacks.
+
+## Start a local copy
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open `http://127.0.0.1:8000/`. The main entry redirects to `demos/gull-flight/`. For keyboard-only testing, open `demos/gull-flight/index.html?mode=keyboard`. Body tracking uses MediaPipe in the browser and needs an internet connection the first time the model loads.
+
+##副版本：原版手势控制游戏
+
+The original camera gesture game remains available as a separate version and is not replaced:
+
+**[Open the original gesture version](GIVE_ME_YOUR_FRIES_DUO_GESTURE.html)** · [Gesture version guide](CHANGELOG.md)
+
+It keeps the solo/duo modes, portrait capture, shared harbor map and hand gesture controls. The v35 full-body game above is the main submission version.
+
+## Images and project notes
+
+The setup and gameplay screenshots are stored in [`docs/images/`](docs/images/). The detailed body-interaction plan, camera setup and acceptance checklist are in [`docs/full-body-big-screen-plan.md`](docs/full-body-big-screen-plan.md). The update history is in [`CHANGELOG.md`](CHANGELOG.md).
+
+## Testing status
+
+Keyboard and state-machine regression tests pass for both levels, cumulative stealing, target skipping, attack loss, obstacle collision and guide behavior. Camera tracking, DJI input, lighting, long-distance readability and real full-body play still need an on-site test.
 
 ## 简体中文
 
-**第一人称全身体感 Demo v35 · 更新于 2026 年 12 月 1 日。** 拍翅起飞、抢走游客的薯条，在游客逐渐变红发怒时向上逃跑，沿加长栈道飞越货箱、绕开招牌回巢。键盘与体感共用同一地图。[最新 Demo 源码](demos/gull-flight/index.html) · [动作说明与本地启动](docs/full-body-big-screen-plan.md) · [修改前第一人称副本](demos/archive/gull-flight-before-runner-2026-11-19/index.html)。下载整个仓库并在本地启动后游玩。下方原版游戏继续保留。
+**交作业主版本：第一人称全身体感游戏 v35** · **更新时间：2026 年 12 月 3 日（UTC+8）**
 
-**当前游戏版本 v2.4** · **更新时间 2026 年 11 月 19 日（UTC+8）**
+**[▶ 直接打开全身体感游戏](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/)**
 
-控制海鸥飞过海港，用脚抓薯条，再带回自己的巢穴计分。可以一个人挑战，也可以和朋友在同一张地图上对战。
+进入后允许摄像头权限，选择摄像头并完成站姿校准。玩家从海鸥第一人称视角出发：双臂拍动起飞，身体左右侧倾控制方向，收肘俯冲接近游客，单手张开再握拳抓薯条，然后展开双臂逃跑。游客会逐渐变红并在警戒时间结束后攻击。带着薯条飞越货箱、绕开路牌，最后回到巢穴。
 
-### 1. 下载并打开游戏
+游戏内的动作提示只是非阻塞式引导，不会暂停计时、锁住操作、等待按钮或改变游戏状态。已经学会的动作只显示图标和短文字，新障碍第一次出现时才显示动作示范。
 
-打开 GitHub 上的 [游戏文件](GIVE_ME_YOUR_FRIES_DUO_GESTURE.html)，点击 **Download raw file** 下载 HTML，再用 Chrome 打开。如果 Chrome 打开本地文件时无法使用摄像头，可以在 HTML 所在的文件夹运行 `python3 -m http.server 8000`，再通过 [localhost](http://localhost:8000/GIVE_ME_YOUR_FRIES_DUO_GESTURE.html) 打开游戏。
+第一关是完整教学关：起飞、对准游客、收肘俯冲、张手握拳抓取、展翅逃跑、飞越木箱、侧倾绕过禁止海鸥路牌、回到巢穴。第二关延长路线，加入三个可跳过的游客、12 根携带上限、五级警戒值和多种障碍。被击中或撞到障碍只会掉落本趟携带的薯条，已经送回巢穴的分数会保留。
 
-### 2. 选择模式并设置头像
+原来的手势控制版作为副版本保留：**[打开原版手势游戏](GIVE_ME_YOUR_FRIES_DUO_GESTURE.html)**。它继续保留单人/双人模式、拍头像、共享地图和手势操作；v35 全身体感版是当前主版本和交作业入口。
 
-- **单人模式**有一只海鸥和一个巢穴。用手势玩时，整幅摄像头画面都可以用来控制海鸥。
-- **双人模式**有两只海鸥、两个巢穴。两人共用一个摄像头。P1 是金帽海鸥，从取景框左侧入镜，P2 是蓝巾海鸥，从右侧入镜。两只海鸥都可以飞遍同一张地图。
-- **拍摄头像。** 点击**开启摄像头**。单人用中间的取景框，双人各用左右两侧的取景框。把眉毛对准两条眉线，嘴对准鸟嘴。点击**拍摄头像**后，游戏会尝试自动调整位置，玩家卡片会显示合成后的海鸥头像。再点一次可以重拍。也可以上传照片，或点击**使用默认头像**跳过拍照。照片只在当前页面使用。
-
-![开局界面显示单人和双人模式、摄像头取景框、拍好的头像以及手势和键盘开始按钮](docs/images/setup-and-controls.webp)
-
-![拍好的两张脸分别出现在金帽海鸥和蓝巾海鸥上](docs/images/avatar-preview.webp)
-
-*进入游戏后，照片里的眉毛和嘴会贴合海鸥的眉毛和鸟嘴。配图使用生成的演示头像。*
-
-### 3. 选择手势或键盘
-
-| 开始方式 | 怎么操作 |
-| --- | --- |
-| **摄像头手势教学** | 允许摄像头权限，等待手势模型加载。首次加载需要联网。双人各在取景框自己的半边伸出一只手，描线颜色对应各自的海鸥。教学先显示识别状态，识别到手后自动开始移动练习。 |
-| **键盘教学** | 头像准备好后进入键盘练习。可以选择默认头像直接试玩。 |
-
-教学依次带你认出海鸥和巢穴、飞入对应颜色的练习圈、抓一根薯条、松手回巢和飞出游客红圈。每一步按实际操作判断是否完成，双人等待两人都完成后自动继续，最后倒数 3 秒自动开始第一关。
-
-练习期间暂停比赛计时，躲避练习提供 5 秒并允许重试。正式开局时练习分数归零。熟悉操作后可点**跳过练习，开始比赛**。摄像头或模型未能启动时，设置页会显示提示，可以重试或选择键盘教学。
-
-手势游玩过程中，可以点击**切换键盘**改用键盘。
-
-### 4. 飞行、抓薯条和回巢
-
-| 动作 | 手势 | 键盘 |
-| --- | --- | --- |
-| 飞行 | 张开手掌并移动。 | P1 用 **WASD**，P2 用**方向键**。 |
-| 抓薯条 | 飞到薯条盒附近，用拇指和食指捏合。 | 靠近薯条盒时，P1 按住 **F**，P2 按住 **K**。 |
-| 回巢 | 抓到薯条后，手留在镜头内并松开手指。 | 抓到薯条后松开 **F** 或 **K**。 |
-
-海鸥一次最多抓四根薯条。手离开镜头时，海鸥会停在原地，手重新入镜后可以继续飞行。薯条盒可以用鼠标或触屏在陆地上摆放，拖到海里会回到原位。双人模式下，俯冲撞到对手可以撞掉对方脚上的薯条。
-
-![双人共用的海港地图，两只海鸥各有一个巢穴](docs/images/shared-harbor.webp)
-
-### 5. 飞出红圈，把薯条带回巢穴
-
-抓到第一根薯条时，附近游客头顶会亮起叹号，地图上出现红圈和倒计时。**倒计时归零前飞出红圈。** 三关依次有 **1.65 秒、1.50 秒和 1.35 秒**可以撤离。
-
-![游客头顶亮起叹号，地图上出现红圈和撤离倒计时](docs/images/visitor-warning.webp)
-
-归零时还在圈内的海鸥会被短暂击晕，脚上的薯条全部掉落。把薯条带回自己的巢穴后，每根计一分。已经入巢的分数会保留。
-
-### 6. 结算、进入下一关和重玩
-
-三关分别限时 **65、75、85 秒**。每关结束时，游戏会显示本关得分和累计分数。点击**下一关**继续。双人模式下，三关累计分数更高的一方获胜。
-
-结算后可以点击**再来一局**。游戏过程中点击**重新开局**会回到第一关并重置分数，点击**模式与头像**可以回到开局设置。
+![第一人称全身体感游戏的海港、游客和海鸥翅膀](docs/images/shared-harbor.webp)

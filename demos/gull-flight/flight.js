@@ -17,6 +17,7 @@ const LEAN_CONTROL=Object.freeze({
   shoulderWeight:.6,headWeight:.4,sameDirectionBoost:1.12,conflictShoulderWeight:.8,
   triggerDegrees:10,neutralDegrees:4,confirmMs:120,flightNeutral:6,flightTrigger:12,flightConfirmMs:160
 });
+const FIRST_FRY_ALERT_SECONDS = .85;
 const ATTACK_NOTICE = .5;
 const ATTACK_CHARGE = 2.3;
 let MAX_FRIES = 3;
@@ -315,12 +316,15 @@ function updateHUD() {
     $('load').dataset.count = count;
   }
   const notice = $('reaction');
-  const call = game.feedback || (game.attack && !game.attack.resolved ? 'HEY!!!' : '');
+  const firstFryAlert = game.firstFryAlert > 0 && ['grab','chase'].includes(game.phase);
+  const call = game.feedback || (game.attack && !game.attack.resolved ? 'HEY!!!' : firstFryAlert ? tr('游客发现你了！') : '');
   if (notice.textContent !== call) notice.textContent = call;
   notice.hidden = !call;
   notice.classList.toggle('success',call === 'TOO SLOW!');
   const warning = game.attack && !game.attack.resolved && ['grab','chase'].includes(game.phase);
-  $('attackClock').hidden = $('dangerGlow').hidden = !warning;
+  $('attackClock').hidden = !warning;
+  $('dangerGlow').hidden = !warning && !firstFryAlert;
+  if (!warning && firstFryAlert) $('dangerGlow').style.opacity = .52 * game.firstFryAlert / FIRST_FRY_ALERT_SECONDS;
   if (warning) {
     const duration = (game.attack?.duration ?? ATTACK_NOTICE + ATTACK_CHARGE);
     const progress = limit(game.attack.elapsed / duration, 0, 1);
@@ -557,6 +561,10 @@ function closeClaw(hand) {
   motion.lastGrabAt=performance.now();
   motion.escapeAt=null;
   tone([[740,0,.085],[1050,.06,.11]]);
+  if (currentLevel===1 && npc.stolen===1) {
+    game.firstFryAlert = FIRST_FRY_ALERT_SECONDS;
+    if(npc.trigger!==1) playHey();
+  }
   if (npc.stolen === npc.trigger) {
     game.attack = npc.attack = {elapsed:0,resolved:false,duration:npc.warning};
     playHey();
@@ -748,6 +756,7 @@ function updateFlight(dt) {
   game.routeTime=(game.routeTime||0)+dt;
   game.flash = Math.max(0,game.flash-dt*1.9);
   game.impactTime=Math.max(0,(game.impactTime||0)-dt);
+  game.firstFryAlert=Math.max(0,(game.firstFryAlert||0)-dt);
   game.clawSnap = Math.max(0,game.clawSnap-dt);
   keyboardFlap = Math.max(0,keyboardFlap-dt);
   game.slow = Math.max(0,(game.slow || 0)-dt);

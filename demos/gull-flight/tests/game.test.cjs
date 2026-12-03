@@ -322,6 +322,26 @@ run("mode='keyboard';renderArmMonitor(11020)");
 assert.equal(run('armMonitor.hidden'),true);
 console.log('PASS: live arm tracking, confirmation, partial and stale frames, keyboard mode');
 
+// The first successful grab previews the first sign without starting the attack timer.
+run("currentLevel=1;beginRound('keyboard',true);setPhase('grab');var firstSign=game.obstacles[0];var heyCount=0;var originalHey=playHey;playHey=()=>heyCount++");
+assert.equal(run('previewFirstSign(game,firstSign)'),false);
+run("openClaw('keyboard');closeClaw('keyboard')");
+assert.equal(run('previewFirstSign(game,firstSign)'),true);
+assert.equal(run('previewFirstSign(game,game.obstacles[1])'),false);
+assert.equal(run('game.attack'),undefined);
+assert.equal(run("heyCount===1 && !$('dangerGlow').hidden && $('attackClock').hidden"),true);
+run('updateFlight(1)');
+assert.equal(run("$('dangerGlow').hidden"),true);
+assert.equal(run('previewFirstSign(game,firstSign)'),true);
+run("openClaw('keyboard');closeClaw('keyboard')");
+assert.equal(run("heyCount===2 && !$('attackClock').hidden"),true);
+assert.equal(run('game.attack.duration'),2.8);
+run("currentLevel=2;beginRound('keyboard',true);setPhase('grab');openClaw('keyboard');closeClaw('keyboard')");
+assert.equal(run('game.firstFryAlert'),undefined);
+assert.equal(run('heyCount'),2);
+run('playHey=originalHey');
+console.log('PASS: first-fry shout and sign preview without changing the regular attack.');
+
 // Follow the real first-level layout, starting in the lane of its visitor.
 for(const guided of [false,true]){
   run("currentLevel=1;beginRound('keyboard',true);setPhase('chase');game.z=LEVELS[1].targets[0].z;game.carry=3;game.remaining=60;heldKeys.clear()");

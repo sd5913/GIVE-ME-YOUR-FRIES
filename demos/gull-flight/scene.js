@@ -464,11 +464,16 @@ function drawOwner(game,project,now) {
   paint.restore();
 }
 
+function previewFirstSign(game,obstacle) {
+  return currentLevel===1 && game.phase==='grab' && game.carry>0 && obstacle===game.obstacles[0] && obstacle.kind==='sign';
+}
+
 function drawObstacles(game,project,view) {
   for (const obstacle of [...(game.obstacles || [])].reverse()) {
     const distance=obstacle.z-view.z;
     if (distance<=44 || distance>1250) continue;
-    if(['launch','approach','dive','grab'].includes(game.phase) && obstacle.z>TRAY_Z)continue;
+    const earlyPreview=previewFirstSign(game,obstacle);
+    if(['launch','approach','dive','grab'].includes(game.phase) && obstacle.z>TRAY_Z && !earlyPreview)continue;
     if (['crates','highCrates'].includes(obstacle.kind)) {
       const [lx,y,s] = project(-215,0,obstacle.z);
       const [rx] = project(215,0,obstacle.z);

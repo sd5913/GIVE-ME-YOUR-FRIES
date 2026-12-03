@@ -135,6 +135,7 @@ const english = {
   "空格 / W · 拍翅升空": "Space / W · Flap to climb",
   "展开双臂，拍翅升空": "Spread your arms and flap to climb",
   "拍翅！飞过货箱": "Flap over the crates!",
+  "游客发现你了！": "You’ve been spotted!",
   "避开码头招牌": "Dodge the pier sign",
   "空格 / W · 向上飞": "Space / W · Climb",
   "A / ← · 飞到左边": "A / ← · Fly left",
