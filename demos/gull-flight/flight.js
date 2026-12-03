@@ -87,13 +87,25 @@ function createInputDebug(){
 function updateInputDebug(now){
   if(!inputDebug)return;
   inputDebug.toggle.hidden=mode!=='body'||!stream;
-  if(now-inputDebug.lastRenderAt<100)return;
+  if(inputDebug.panel.hidden || now-inputDebug.lastRenderAt<100)return;
   inputDebug.lastRenderAt=now;
   const actualX=Number.isFinite(game.x)?Math.round(game.x):0;
   const actualHeight=Math.round(game.flightHeight||0);
   const lane=game.laneTarget<0?'LEFT':'RIGHT';
   const level=['LOW','MID','HIGH'][game.heightLevel??1]||'MID';
+  const ahead=(game.obstacles||[]).filter(o=>!o.passed && o.z+OBSTACLE_DEPTH>=game.z);
+  const next=ahead[0],speed=worldSpeed(game);
+  const distance=o=>o?Math.round(o.z-game.z):'—';
+  const safe=[];
+  if(next)for(const side of [-1,1])for(const [i,h] of FLIGHT_HEIGHTS.entries()){
+    // For moving hazards, report states safe throughout the collision window.
+    const robust=next.kind==='gull'?i!==1:!obstacleCollision(next,{z:next.z,x:routeX(side),flightHeight:h},game.routeTime||0);
+    if(robust)safe.push((side<0?'L':'R')+['/low','/mid','/high'][i]);
+  }
   inputDebug.data.textContent=[
+    `Speed ${Math.round(speed)} · Ahead ${ahead.length}`,
+    `Next ${distance(next)} · Following ${distance(ahead[1])}`,
+    `Contact ${next&&speed?Math.max(0,(next.z-game.z-OBSTACLE_DEPTH)/speed).toFixed(1)+'s':'—'} · Safe ${safe.join(' ')||'—'}`,
     `Game FPS: ${gameFps}`,
     `Pose FPS: ${poseFps}`,
     `Action: ${motion.currentAction||'—'}`,
@@ -360,7 +372,8 @@ function beginRound(newMode, restart = false) {
     grabPending:0,palmReady:false,grabReady:false,pendingGrab:false,slow:0,flash:0,
     npcIndex:0,npcs:level.targets.map(n=>({...n,stock:n.stock,stolen:0,attack:null,escaped:false,skipped:false})),
     feathers:3,impactTime:0,ticketCount:0,gates:level.gates.map(([z,lane,band])=>({z,lane,band,collected:false})),
-    obstacles:level.obstacles.map(o=>({...o,state:'upcoming',passed:false}))};
+    routePrepared:0,obstacles:[]};
+  prepareRouteObstacles(game);
   game.target=game.npcs[0].lane;game.blocked=game.target;
   Object.assign(view,{x:game.x,z:50,height:game.flightHeight,reach:0,pitch:0,bank:0,lift:0,wings:1,speed:0});
   motion = makeMotion();
@@ -389,6 +402,20 @@ function refreshCue() {
   const key = mode === 'keyboard';
   const direction = side => side < 0 ? tr('左') : tr('右');
   const sideKey = side => side < 0 ? 'A / ←' : 'D / →';
+  const hazard=upcomingObstacle(game);
+  const gate=nextGate(game);
+  if(['approach','chase'].includes(game.phase) && hazard && (!gate || hazard.z<gate.z) &&
+      !(game.attack && !game.attack.resolved && game.phase==='chase')){
+    const kind=hazard.kind;
+    if(kind==='gull')cue(tr('停止拍翅，自然下降'),tr('滑翔到低空避开海鸥'));
+    else if(OBSTACLE_TYPES[kind].action==='flap')cue(tr('拍翅！飞过货箱'),key?tr('空格 / W · 向上飞'):tr('拍动双臂，飞越货箱'));
+    else {
+      const safe=kind==='cart'?hazard.lane:-hazard.lane;
+      const holding=game.laneTarget===safe && Math.abs(game.x-routeX(safe))<25;
+      cue(tr(holding?(safe<0?'保持左线':'保持右线'):(safe<0?'向左侧倾':'向右侧倾')),key?sideKey(safe):'');
+    }
+    return;
+  }
   if (game.phase === 'launch') {
     cue(tr('拍两下翅膀'), key ? tr('按 W 或空格 · ')+game.flaps+'/2' : tr('张开双臂，上下扑动 · ')+game.flaps+'/2');
   } else if (game.phase === 'approach') {
@@ -414,7 +441,7 @@ function refreshCue() {
       : game.carry ? tr('张开手掌继续抓取，或展翅逃跑')
         : motion.handStatus || tr('双手反复张开、握拳，抢夺薯条。'));
   } else if (game.phase === 'chase') {
-    const gate=nextGate(game), hazard=upcomingObstacle(game);
+
     if(gate && (!hazard || gate.z<=hazard.z)){
       cue(tr('穿过薯条券航门'),gateHint(game,gate));
       return;
@@ -427,20 +454,7 @@ function refreshCue() {
     if (game.attack && !game.attack.resolved) {
       cue(tr('向上逃跑！'),key ? tr('空格 / W · 拍翅升空') : tr('展开双臂，拍翅升空'));
     } else {
-      const obstacle = upcomingObstacle(game);
-      if (obstacle && obstacle.z-game.z<=worldSpeed(game)*OBSTACLE_REACTION_SECONDS) {
-        if(obstacle.kind==='cart'){
-          cue(tr('绕开小车 / 拍翅飞越'),key
-            ? tr('A / D 换道，或空格 / W 升至高空')
-            : tr('身体侧倾换道，或拍翅升至高空'));
-        }else if(!key&&obstacle.kind==='gull'){
-          cue(tr('停止拍翅，自然下降'),tr('滑翔到低空避开海鸥'));
-        }else{
-          cue(OBSTACLE_TYPES[obstacle.kind].action==='flap' ? tr('拍翅！飞过货箱') : tr('避开码头招牌'), key
-            ? OBSTACLE_TYPES[obstacle.kind].action==='flap' ? tr('空格 / W · 向上飞') : (obstacle.lane>0 ? tr('A / ← · 飞到左边') : tr('D / → · 飞到右边'))
-            : OBSTACLE_TYPES[obstacle.kind].action==='flap' ? tr('拍动双臂，飞越货箱') : tr('身体侧倾，绕开招牌'));
-        }
-      } else cue(tr('沿栈道飞回巢穴'),key ? tr('空格 / W 拍翅 · A / D 侧倾 · S / ↓ 下降') : tr('拍翅飞翔，侧倾绕开障碍；停止拍翅自然下降'));
+      cue(tr('沿栈道飞回巢穴'),key ? tr('空格 / W 拍翅 · A / D 侧倾 · S / ↓ 下降') : tr('拍翅飞翔，侧倾绕开障碍；停止拍翅自然下降'));
     }
   } else if (game.phase === 'hit') {
     cue(tr('薯条掉了！'));
@@ -608,7 +622,7 @@ function beginChase(confirmedSpread=false) {
   const routeTime=game.routeTime||0;
   motion.candidate=null;
   game.npcs[game.npcIndex].escaped=true;
-  game.z = TRAY_Z+25;
+  game.z = TRAY_Z+RUNNER.exitOffset;
   game.clawOpen = false;
   game.grabReady=false;
   game.palmReady=false;
@@ -755,6 +769,7 @@ function showResult(success, reason = '') {
 }
 
 function updateFlight(dt) {
+  prepareRouteObstacles(game);
   const previousRouteTime=game.routeTime||0;
   const frameFrom={z:game.z,x:game.x,flightHeight:game.flightHeight};
   game.elapsed += dt;
@@ -778,11 +793,11 @@ function updateFlight(dt) {
 
   if (game.phase === 'approach') {
     const from=frameFrom;
-    const linedUp=isLinedUp(game);
+
     updateHorizontal(dt,230);
     advanceFlightHeight(game,dt,mode==='keyboard'
       ? heldKeys.has('KeyS')||heldKeys.has('ArrowDown') : false);
-    if (linedUp !== isLinedUp(game)) refreshCue();
+    refreshCue();
     game.z = Math.min(APPROACH_LIMIT,game.z+approachSpeed(game)*dt);
     resolveObstacleCrossings(from,{z:game.z,x:game.x,flightHeight:game.flightHeight},previousRouteTime,game.routeTime);
     if(game.phase==='result')return;

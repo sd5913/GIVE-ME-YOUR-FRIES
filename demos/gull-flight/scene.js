@@ -458,16 +458,27 @@ function drawOwner(game,project,now) {
   paint.restore();
 }
 
-function previewFirstSign(game,obstacle) {
-  return currentLevel===1 && game.phase==='grab' && game.carry>0 && obstacle===game.obstacles[0] && obstacle.kind==='sign';
+function queueRunnerObstacles(queue,game,project,view){
+  const route=game.obstacles || [];
+  const next=upcomingObstacle(game),gate=nextGate(game);
+  const focus=next && (!gate || next.z<gate.z) ? next : null;
+  for(let i=0;i<route.length;i++){
+    const obstacle=route[i],distance=obstacle.z-view.z;
+    if(distance<=44)continue;
+    if(distance>RUNNER.renderDistance)break;
+    // Reveal the next silhouette gradually as the oldest one leaves the view.
+    const retiring=route[i-RUNNER.visibleCount];
+    const rankFade=retiring?limit((view.z+145-retiring.z)/100,0,1):1;
+    const alpha=rankFade*limit((RUNNER.renderDistance-distance)/RUNNER.fadeDistance,0,1);
+    if(alpha<=0)continue;
+    queue.push([obstacle.z,()=>{
+      paint.save();paint.globalAlpha*=alpha;
+      drawRunnerObstacle(game,project,obstacle,obstacle===focus);
+      paint.restore();
+    }]);
+  }
 }
-
-function drawObstacles(game,project,view,obstacles=game.obstacles || []) {
-  for (const obstacle of obstacles) {
-    const distance=obstacle.z-view.z;
-    if (distance<=44 || distance>1250) continue;
-    const earlyPreview=previewFirstSign(game,obstacle);
-    if(['launch','approach','dive','grab'].includes(game.phase) && obstacle.z>TRAY_Z && !earlyPreview)continue;
+function drawRunnerObstacle(game,project,obstacle,focused){
     if (['crates','highCrates'].includes(obstacle.kind)) {
       const [lx,y,s] = project(-215,0,obstacle.z);
       const [rx] = project(215,0,obstacle.z);
@@ -491,7 +502,7 @@ function drawObstacles(game,project,view,obstacles=game.obstacles || []) {
         paint.restore();
       }
       paint.restore();
-      if (distance<worldSpeed(game)*OBSTACLE_REACTION_SECONDS) {
+      if (focused) {
         textAt(tr('↑ 拍翅飞越'), (lx+rx)/2,y-155*s,limit(23*s,20,45),'#fff1b9');
       }
     } else {
@@ -546,10 +557,9 @@ function drawObstacles(game,project,view,obstacles=game.obstacles || []) {
         textAt('FRITES',0,-186,21,'#fff0cb');line([[-22,-175],[22,-175]],'#eda969',2);
       }
       paint.restore();
-      if (obstacle.kind!=='gull' && !obstacle.passed && distance<worldSpeed(game)*(obstacle.kind==='cart'?3.5:OBSTACLE_REACTION_SECONDS))
-        paintArrow(x,y-265*s,obstacle.kind==='cart'?cartDirection(obstacle):-obstacle.lane,limit(s,1,1.8),'#ffe193');
+      if (focused && obstacle.kind!=='gull')
+        paintArrow(x,y-265*s,obstacle.kind==='cart'?-cartDirection(obstacle):-obstacle.lane,limit(s,1,1.8),'#ffe193');
     }
-  }
 }
 
 const LANDING_RUN=600, NEST_HALF_WIDTH=36, LANDING_HEIGHT=78;
@@ -730,7 +740,7 @@ function drawFlight(game, view, now) {
   queueHarbor(queue,project,view,now);
   queue.push([NEST_Z,()=>drawNest(game,project,now)]);
   if(currentLevel===2)for(const z of marketSites)queue.push([z,()=>drawMarketStalls(project,view,game,z)]);
-  for(const obstacle of game.obstacles || [])queue.push([obstacle.z,()=>drawObstacles(game,project,view,[obstacle])]);
+  queueRunnerObstacles(queue,game,project,view);
   const gate=nextGate(game);
   if(gate)queue.push([gate.z,()=>{
     const [x,y,scale]=project(routeX(gate.lane),FLIGHT_HEIGHTS[gate.band],gate.z);

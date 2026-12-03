@@ -15,8 +15,8 @@ const HEIGHT_TRANSITION_SECONDS=.3;
 const LANE_TRANSITION_SECONDS=.75;
 const GLIDE_START_SECONDS=1.05;
 const GLIDE_NEXT_STEP_SECONDS=.40;
-const OBSTACLE_REACTION_SECONDS=3;
-const OBSTACLE_DEPTH=58;
+const OBSTACLE_REACTION_SECONDS=RUNNER.reactionSeconds;
+const OBSTACLE_DEPTH=RUNNER.depth;
 const CART_TRAVERSE_DISTANCE=FLIGHT_TUNING[2].max*3.5;
 function cartProgress(o,playerZ){
  const linear=limit((playerZ-(o.z-CART_TRAVERSE_DISTANCE))/CART_TRAVERSE_DISTANCE,0,1);
@@ -94,10 +94,18 @@ function worldSpeed(g){
  if(g.phase==='home')return 75;
  return 0;
 }
+function prepareRouteObstacles(g){
+ if(g.routePrepared===undefined)return;
+ const layout=LEVELS[currentLevel].obstacles;
+ const horizon=g.z+Math.max(RUNNER.renderDistance,RUNNER.spawnDistance);
+ while(g.routePrepared<layout.length && layout[g.routePrepared].z<=horizon){
+   g.obstacles.push({...layout[g.routePrepared++],state:'upcoming',passed:false});
+ }
+}
 function upcomingObstacle(g){
- return g.obstacles?.filter(o=>!o.passed && o.z>=g.z-OBSTACLE_DEPTH)
-  .sort((a,b)=>a.z-b.z)
-  .find(o=>Math.max(0,o.z-g.z)/Math.max(1,worldSpeed(g))<=OBSTACLE_REACTION_SECONDS);
+ const next=g.obstacles?.find(o=>!o.passed && o.z>=g.z-OBSTACLE_DEPTH);
+ if(next && next.z-g.z-OBSTACLE_DEPTH<=worldSpeed(g)*OBSTACLE_REACTION_SECONDS &&
+    (g.phase!=='approach'||next.z<=APPROACH_LIMIT))return next;
 }
 function sweptObstacleCollision(o,g,from,to,timeFrom,timeTo){
  const start=Math.max(from.z,o.z-OBSTACLE_DEPTH);

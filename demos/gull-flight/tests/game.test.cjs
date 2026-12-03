@@ -101,8 +101,41 @@ run('heldKeys.clear()');
 run("currentLevel=2;beginRound('body',true);setPhase('chase');motion.steerDirection=1");
 for(let i=0;i<40;i++)run('updateFlight(.025)');
 assert(run('game.x')>0);
-const spacing=run(`LEVELS[2].obstacles.every((o,i,a)=>i===0||OBSTACLE_TYPES[o.kind].action===OBSTACLE_TYPES[a[i-1].kind].action||o.z-a[i-1].z>=360*2)`);
-assert.equal(spacing,true);
+// Give the simulated player 300 ms to react after the previous collision
+// window, then use the real lane easing, height transitions and swept hit test.
+for(const level of [1,2])for(const input of ['keyboard','body'])for(const pace of ['base','max']){
+ const hits=run(`(()=>{
+   currentLevel=${level};beginRound('${input}',true);trackingPaused=false;
+   const speed=FLIGHT_TUNING[currentLevel]['${pace}'],dt=1/60;
+   const hits=[];
+   const route=LEVELS[currentLevel];
+   for(const [i,stand] of route.targets.entries()){
+     const leg=route.obstacles.filter(o=>o.z>stand.z && o.z<(route.targets[i+1]?.z??route.end));
+     let z=stand.z+RUNNER.exitOffset,time=0,delay=.30;
+     game.x=game.laneFrom=routeX(stand.lane);game.laneTarget=stand.lane;game.laneElapsed=1;
+     game.heightLevel=0;game.flightHeight=game.heightTarget=game.heightFrom=65;
+     for(const o of leg){
+       let nextFlap=0;
+       while(z<=o.z+OBSTACLE_DEPTH){
+         const from={z,x:game.x,flightHeight:game.flightHeight};
+         heldKeys.clear();motion.steerDirection=0;
+         if(delay<=0){
+           const lane=o.kind==='cart'?o.lane:-o.lane;
+           if(lane){heldKeys.add(lane<0?'KeyA':'KeyD');motion.steerDirection=lane;}
+           if(OBSTACLE_TYPES[o.kind].action==='flap' && time>=nextFlap){applyFlapLift(game);nextFlap=time+.26;}
+         }
+         updateHorizontal(dt,250);advanceFlightHeight(game,dt,false);
+         z+=speed*dt;
+         if(sweptObstacleCollision(o,game,from,{z,x:game.x,flightHeight:game.flightHeight},time,time+dt))hits.push(o.z);
+         time+=dt;delay-=dt;
+       }
+       delay=.30;
+     }
+   }
+   return hits.join(',');
+ })()`);
+ assert.equal(hits,'',`Level ${level}, ${input}, ${pace}`);
+}
 console.log('PASS: glide floor, lift, active descent, continuous steering, camera steering, obstacle spacing.');
 run("currentLevel=2;beginRound('keyboard',true);game.z=50;game.momentum=0;game.phase='approach'");
 let approachFrames=0;
@@ -358,15 +391,14 @@ console.log('PASS: live arm tracking, confirmation, partial and stale frames, ke
 
 // The first successful grab previews the first sign without starting the attack timer.
 run("currentLevel=1;beginRound('keyboard',true);setPhase('grab');var firstSign=game.obstacles[0];var heyCount=0;var originalHey=playHey;playHey=()=>heyCount++");
-assert.equal(run('previewFirstSign(game,firstSign)'),false);
 run("openClaw('keyboard');closeClaw('keyboard')");
-assert.equal(run('previewFirstSign(game,firstSign)'),true);
-assert.equal(run('previewFirstSign(game,game.obstacles[1])'),false);
+const preview=run("var renderList=[];queueRunnerObstacles(renderList,game,null,{z:TRAY_Z-105});renderList.map(entry=>entry[0]).join(',')");
+assert.equal(preview,run("game.obstacles.slice(0,3).map(o=>o.z).join(',')"));
 assert.equal(run('game.attack'),undefined);
 assert.equal(run("heyCount===1 && !$('dangerGlow').hidden && $('attackClock').hidden"),true);
 run('updateFlight(1)');
 assert.equal(run("$('dangerGlow').hidden"),true);
-assert.equal(run('previewFirstSign(game,firstSign)'),true);
+assert.equal(run('game.obstacles[0]===firstSign'),true);
 run("openClaw('keyboard');closeClaw('keyboard')");
 assert.equal(run("heyCount===2 && !$('attackClock').hidden"),true);
 assert.equal(run('game.attack.duration'),2.8);
@@ -391,9 +423,9 @@ for(const guided of [false,true]){
     run('updateFlight(.04)');
   }
   assert.equal(run('game.phase'),guided?'home':'result');
-  assert.equal(run("game.obstacles.filter(o=>o.state==='hit').length"),guided?0:2);
+  assert.equal(run("game.obstacles.filter(o=>o.state==='hit').length"),guided?0:3);
 }
-run("currentLevel=1;beginRound('body',true);setPhase('chase');game.z=1400;trackingPaused=false;game.x=routeX(-1);updateGuide(game,100)");
+run("currentLevel=1;beginRound('body',true);setPhase('chase');game.z=950;trackingPaused=false;game.x=routeX(-1);updateGuide(game,100)");
 assert.equal(run("$('lessonTitle').textContent"),'向右侧倾');
 run("game.x=routeX(1);game.laneTarget=1;updateGuide(game,200)");
 assert.equal(run("$('bodyLesson').hidden"),false);
