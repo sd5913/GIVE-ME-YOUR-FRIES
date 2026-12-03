@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#65b4e3"/><stop offset="1" stop-color="#d0eef4"/></linearGradient>
+  <linearGradient id="sea" x2=".1" y2="1"><stop stop-color="#53b9db"/><stop offset="1" stop-color="#267faf"/></linearGradient>
+  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#ffd69d"/><stop offset="1" stop-color="#d9916c"/></linearGradient>
+  <pattern id="ripples" width="172" height="54" patternUnits="userSpaceOnUse"><path d="M8 14q19 3 33 0m40 29q24 2 43-1" stroke="#a6dfec" stroke-width="3" fill="none" opacity=".55"/></pattern>
+  <path id="cloud" d="M0 45q5-14 25-12 13-32 45-23 28-29 59 1 22-6 33 22 21-2 27 12z" fill="#f5fbfd"/>
+  <g id="post" stroke="#9e6549" stroke-width="2"><path d="M-8 0v66q8 5 16 0V0" fill="#ba8059"/><ellipse rx="8" ry="3" fill="#ffe1aa"/></g>
+  <g id="rail"><path d="M650 474Q615 508 571 501Q502 562 429 549Q308 664 187 644Q75 758-40 754" fill="none" stroke="#a4714d" stroke-width="7"/><path d="M650 472Q615 506 571 499Q502 560 429 547Q308 662 187 642Q75 756-40 752" fill="none" stroke="#ffe5b6" stroke-width="4"/>
+  <use href="#post" transform="translate(650 470) scale(.4)"/><use href="#post" transform="translate(571 490) scale(.65)"/><use href="#post" transform="translate(429 534)"/><use href="#post" transform="translate(187 616) scale(1.9)"/></g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h1600v420H0z"/><use href="#cloud" transform="translate(210 112) scale(1.3)"/><use href="#cloud" transform="translate(1130 99)"/><use href="#cloud" transform="translate(1370 214) scale(.8)"/>
+ <path fill="#70b4c4" d="m0 379 130-58 120 42 66-23 210 47 202-18 150 17 301-28 73 16 185-62 163 61v47H0z"/>
+ <path fill="url(#sea)" d="M0 386h1600v514H0z"/><path fill="url(#ripples)" d="M0 386h1600v514H0z"/>
+ <g transform="translate(1450 267)"><path fill="#e9c38c" d="m-66 132 48-21 90-4 66 26z"/><path fill="#fff1ce" d="m-13 111 7-87h22l8 87z"/><path fill="#db6554" d="m-10 76 2-19h27l2 19zM-13 23V4h35v19zm-6-19 23-21L29 4z"/></g>
+ <path d="M684 481h232l916 419H-232z" fill="url(#wood)" stroke="#ab7454" stroke-width="4"/>
+ <path d="M640 502h320m-375 25h430m-511 37h592m-699 49h806m-954 68h1102M62 766h1476" stroke="#bc815b" fill="none" stroke-width="3"/>
+ <use href="#rail"/><use href="#rail" transform="translate(1600) scale(-1 1)"/>
+</svg>

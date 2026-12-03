@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GIVE ME YOUR FRIES! · 海鸥俯冲</title>
 <link rel="stylesheet" href="flight.css?v=35">
-<link rel="stylesheet" href="pier-menu.css">
+<link rel="stylesheet" href="pier-menu.css?v=37">
 </head>
 <body>
 <main id="stage" data-phase="welcome" aria-label="海鸥俯冲">
@@ -88,7 +88,7 @@
 
   <section id="calibrationScreen" class="calibration-screen" hidden aria-live="polite">
     <img class="cal-gull" src="assets/body-control.svg" alt="">
-    <canvas id="calibrationCanvas" width="640" height="360" aria-label="上半身姿态校准镜像"></canvas>
+    <div class="camera-window"><canvas id="calibrationCanvas" width="640" height="360" aria-label="上半身姿态校准镜像"></canvas></div>
     <div class="calibration-instructions">
       <h2>记录你的起始姿势</h2>
       <p>自然站直，手臂放松，保持约两秒。进度条走满后再侧倾选关。</p>
