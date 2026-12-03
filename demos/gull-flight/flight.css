@@ -388,18 +388,23 @@ html[lang=en] .cue p {white-space:normal;font-size:clamp(24px,3.6vw,46px)}
 }
 .guide-person .guide-shorts,.guide-person .guide-hair {fill:#254d5c}
 .guide-person .guide-stripe {fill:none;stroke:#f5dfad9e;stroke-width:3}
-#practiceFlightArt {display:none}
+#practiceFlightArt {display:block}
+#handSchool .practice-hand-art{display:none}
 #practiceFlightArt svg {display:block;height:100%;width:100%;--guide-outline:#ffda89}
 #handSchool[data-step="-1"] #practiceFlightArt {display:block}
 #handSchool[data-step="-1"] .practice-hand-art {display:none}
 #handSchool[data-ok="yes"] #practiceFlightArt svg {--guide-outline:#9df1bc}
 @media(prefers-reduced-motion:no-preference){
-  #practiceFlightArt .guide-sleeve.left {animation:guide-flap 0.78s ease-in-out infinite alternate}
-  #practiceFlightArt .guide-sleeve.right {animation:guide-flap-right 0.78s ease-in-out infinite alternate}
+  [data-step=flap] #practiceFlightArt .guide-sleeve.left {animation:guide-flap 0.78s ease-in-out infinite alternate}
+  [data-step=flap] #practiceFlightArt .guide-sleeve.right {animation:guide-flap-right 0.78s ease-in-out infinite alternate}
+  [data-step=left] #practiceFlightArt{--bank:-16deg}
+  [data-step=right] #practiceFlightArt{--bank:16deg}
+  #handSchool:is([data-step=left],[data-step=right]) .guide-person{animation:practice-lean 1s ease-in-out infinite alternate}
+  @keyframes practice-lean{to{rotate:var(--bank)}}
 }
 
 #practiceFlightArt .guide-disc {fill:transparent;stroke:none}
-#handSchool[data-ok="yes"] #practiceFlightArt .guide-sleeve {animation-play-state:paused}
+#handSchool[data-step=left] .guide-arrow{transform:translateX(180px) scaleX(-1)}
 
 /* Keep the instructional silhouette on its own opaque ink ground. */
 #lessonDemo {filter:drop-shadow(0 3px 2px #102b39);width:clamp(112px,22vh,190px)}

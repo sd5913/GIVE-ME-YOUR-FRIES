@@ -989,6 +989,17 @@ function trackMotion(pose, now) {
     motion.flapStartedAt=null;
   }
   motion.poseAt=now;
+  if(game.phase==='handPractice'){
+    if(practice.state!=='WAITING_FOR_INPUT')return;
+    const action=PRACTICE_STEPS[practice.index].action;
+    if(action==='left'||action==='right'){
+      const degrees=updateLeanControl(pose,now);
+      if(Math.abs(degrees)<=LEAN_CONTROL.flightNeutral)practice.centered=true;
+      if(practice.centered && motion.steerDirection===(action==='left'?-1:1))practiceInput(action,now);
+      return;
+    }
+    if(action!=='flap')return;
+  }
   if(game.phase!=='handPractice')updateLeanControl(pose,now);
   if (pose.span === null) {
     game.descendInput=false;
@@ -1045,7 +1056,7 @@ function trackMotion(pose, now) {
     motion.flapLow ??= pose.lift;
     if (!motion.raised) {
       motion.flapLow=Math.min(motion.flapLow,pose.lift);
-      if (pose.lift-motion.flapLow>=BODY_INPUT.flapTravel || relativeLift>BODY_INPUT.flapTravel) {
+      if (pose.lift-motion.flapLow>=BODY_INPUT.flapTravel || (game.phase!=='handPractice' && relativeLift>BODY_INPUT.flapTravel)) {
         motion.raised=true; motion.flapPeak=pose.lift;motion.flapStartedAt=now;
       }
     } else {
@@ -1053,7 +1064,7 @@ function trackMotion(pose, now) {
       if (motion.flapPeak-pose.lift>=BODY_INPUT.flapTravel && now-motion.lastFlapAt>=BODY_INPUT.flapCooldownMs) {
         motion.raised=false; motion.flapLow=pose.lift;motion.lastFlapAt=now;
         motion.currentAction='拍翅确认';
-        if(game.phase==='handPractice')practiceFlap(now);
+        if(game.phase==='handPractice')practiceInput('flap',now);
         else flap(now);
       }
     }
@@ -1082,109 +1093,86 @@ function classifyHand(points, aspect, category) {
 }
 
 const GRAB_INPUT = Object.freeze({stableMs:100, graceMs:300, cooldownMs:200});
-const PRACTICE_SUCCESS_MS=1400;
-const PRACTICE_CELEBRATION_MS=3000;
-const practiceSteps=[
-  ['把手举到胸前','双手反复张开、握拳，抢夺薯条。','✓ 小爪就位！'],
-  ['张开五指','掌心朝向镜头','✓ 瞄准薯条！'],
-  ['快抢薯条！','双手反复张开、握拳，抢夺薯条。','✓ 第一根到爪！']
+const PRACTICE_STEPS=[
+  {action:'flap',goal:3,title:'拍动双臂',help:'请让两侧手肘入镜，再上下拍动双臂'},
+  {action:'left',goal:1,title:'向左侧倾',help:'先站直，再向左侧倾并保持片刻'},
+  {action:'right',goal:1,title:'向右侧倾',help:'先站直，再向右侧倾并保持片刻'},
+  {action:'grab',goal:2,title:'快抢薯条！',help:'双手反复张开、握拳，抢夺薯条。'}
 ];
 let practice=null;
 
 function startHandPractice(){
+  if(!neutral)return;
   mode='body';
-  motion=makeMotion();
   selectionCountdown=0;
-  practice={step:-1,flaps:0,hand:null,since:null,lastSeen:-Infinity,lastSample:-Infinity,advanceAt:0};
+  practice={index:0};
   setPhase('handPractice');
-  $('practiceFlightArt').innerHTML=gestureIllustration('flap');
-  $('practiceFlightArt').dataset.demo='flap';
-  showPractice();
+  enterPracticeStep(performance.now());
 }
 
-function showPractice(hint=''){
-  const {step,advanceAt}=practice;
-  const flying=step===-1;
-  const [title,detail,success]=flying
-    ? ['拍两下翅膀','','✓ 翅膀有劲！']
-    : practiceSteps[step];
-  $('handSchool').dataset.step=step;
-  const art=$('practiceFlightArt');
-  if((step===1||step===2) && art.dataset.demo!=='grab'){
-    art.innerHTML=gestureIllustration('palm');
-    art.dataset.demo='grab';
-  }
-  $('handSchool').dataset.ok=advanceAt?'yes':'no';
-  $('skipPractice').hidden=false;
-  $('practiceTitle').textContent=tr(advanceAt?success:title);
-  const text=advanceAt ? '' : flying && !hint ? practice.flaps+' / 2' : tr(hint||detail);
-  if($('practiceHint').textContent!==text)$('practiceHint').textContent=text;
+function enterPracticeStep(now){
+  motion=makeMotion();
+  Object.assign(practice,{state:'ENTER',count:0,helpShown:false,centered:false,started:now});
+  const {action}=PRACTICE_STEPS[practice.index];
+  practice.state='DEMONSTRATE';
+  $('handSchool').dataset.step=action;
+  $('practiceFlightArt').innerHTML=gestureIllustration(action==='grab'?'palm':action==='flap'?'flap':'lean');
+  practice.state='WAITING_FOR_INPUT';
+  showPractice(now);
 }
 
-function practiceFlap(now){
-  if(practice.step!==-1 || practice.advanceAt)return;
-  practice.flaps++;
-  tone([[practice.flaps===1?540:740,0,.13]]);
-  if(practice.flaps===2)practice.advanceAt=now+PRACTICE_SUCCESS_MS;
-  showPractice();
+function showPractice(now){
+  const step=PRACTICE_STEPS[practice.index];
+  const success=practice.state==='SUCCESS';
+  const paused=practice.state==='PAUSED';
+  $('handSchool').dataset.ok=success||practice.count>0?'yes':'no';
+  $('practiceTitle').textContent=(success?'✓ ':'')+tr(step.title)+' · '+practice.count+'/'+step.goal;
+  const next=PRACTICE_STEPS[practice.index+1];
+  $('practiceHint').textContent=paused?tr('追踪暂停，请回到镜头前继续'):success?
+    (next?tr('下一步')+' · '+tr(next.title):tr('练习完成，马上进入选关。')):
+    tr(now-practice.started>=5000||step.action==='grab'?step.help:'跟着示范完成动作');
 }
 
-function finishHandPractice(){
-  startLevelSelection('body');
+function practiceInput(action,now){
+  if(game.phase!=='handPractice'||mode!=='body'||practice?.state!=='WAITING_FOR_INPUT')return;
+  const step=PRACTICE_STEPS[practice.index];
+  if(step.action!==action)return;
+  practice.state='VALIDATING';
+  practice.count++;
+  tone([[620,0,.08],[840,.08,.10]]);
+  if(practice.count===step.goal){
+    practice.state='SUCCESS';
+    practice.successUntil=now+900;
+  }else practice.state='WAITING_FOR_INPUT';
+  showPractice(now);
 }
 
-function sameTrackedHand(a,b){
-  if(!a||!b)return false;
-  return a.arm && b.arm ? a.arm===b.arm : Boolean(a.side && a.side===b.side);
+function pausePractice(now){
+  if(practice.state==='PAUSED')return;
+  practice.resumeState=practice.state;
+  practice.state='PAUSED';
+  practice.pausedAt=now;
+  practice.centered=false;
+  motion=makeMotion();
+  showPractice(now);
 }
 
-function samplePractice(hands,now){
-  if(!practice||practice.step<0||practice.completed||practice.advanceAt)return;
-  const hand=hands.find(h=>h.inFront && (h.arm||h.side) &&
-    (!practice.hand || sameTrackedHand(h,practice.hand)));
-  if(now-practice.lastSample>TRACKING_GRACE)practice.since=null;
-  practice.lastSample=now;
-  if(!hand){
-    practice.since=null;
-    if(now-practice.lastSeen>BODY_INPUT.handGraceMs){practice.step=0;practice.hand=null;}
-    showPractice(practice.hand?'请把刚才那只手放回镜头里':'请把一只手抬到胸口前');
-    return;
-  }
-  practice.lastSeen=now;
-  practice.hand??=hand;
-  const expected=[null,'Open_Palm','Closed_Fist'][practice.step];
-  if(expected && hand.shape!==expected){practice.since=null;showPractice();return;}
-  practice.since??=now;
-  if(now-practice.since<BODY_INPUT.handConfirmMs)return;
-  practice.advanceAt=now+PRACTICE_SUCCESS_MS;
-  showPractice();
+function resumePractice(now){
+  if(practice?.state!=='PAUSED')return;
+  practice.state=practice.resumeState;
+  if(practice.state==='SUCCESS')practice.successUntil+=now-practice.pausedAt;
+  showPractice(now);
 }
 
 function updatePractice(now){
   if(!practice)return;
-  if(practice.completed){
-    if(now>=practice.leaveAt)finishHandPractice();
-    return;
-  }
-  if(practice.advanceAt && now>=practice.advanceAt){
-    if(practice.step===2){
-      practice.completed=true;
-      $('handSchool').dataset.step='complete';
-      $('practiceTitle').textContent=tr('小海鸥，毕业啦！');
-      $('practiceHint').textContent=tr('下一站，码头偷薯条。');
-      $('skipPractice').hidden=true;
-      practice.leaveAt=now+PRACTICE_CELEBRATION_MS;
-      tone([[523,0,.18],[659,.14,.18],[784,.28,.32]]);
-      return;
-    }
-    practice.step++;
-    practice.lastSeen=now;
-    practice.advanceAt=0;practice.since=null;
-    showPractice();
-  }
-  if(!practice.advanceAt && (!latestPose||now-lastValidAt>TRACKING_GRACE)){
-    if(practice.step===-1)showPractice('请让两侧手肘入镜，再上下拍动双臂');
-    else samplePractice([],now);
+  if(!latestPose||now-lastValidAt>TRACKING_GRACE){pausePractice(now);return;}
+  if(practice.state==='SUCCESS' && now>=practice.successUntil){
+    practice.state='NEXT_STEP';
+    if(++practice.index===PRACTICE_STEPS.length){startLevelSelection('body');return;}
+    enterPracticeStep(now);
+  }else if(practice.state==='WAITING_FOR_INPUT' && now-practice.started>=5000 && !practice.helpShown){
+    practice.helpShown=true;showPractice(now);
   }
 }
 
@@ -1213,7 +1201,7 @@ function trackHand(result, pose, aspect, crop, now) {
     return {side,arm,shape,inFront,wrist};
   }).filter(Boolean);
 
-  if(game.phase==='handPractice'){samplePractice(hands,now);return;}
+  if(game.phase==='handPractice' && (practice.state!=='WAITING_FOR_INPUT'||PRACTICE_STEPS[practice.index].action!=='grab'))return;
   updateGrabHands(hands,now,pose.torso,aspect);
 }
 
@@ -1257,6 +1245,7 @@ function updateGrabHands(hands,now,torso,aspect){
       grip.armed=false;
       if(now-grip.lastClose<GRAB_INPUT.cooldownMs)continue;
       grip.lastClose=now;
+      if(game.phase==='handPractice')practiceInput('grab',now);
       if(game.phase==='dive'){grip.pending=true;game.pendingGrab=true;}
       if(game.phase==='grab')collectFry();
     }
@@ -1329,7 +1318,7 @@ function recordCalibration(pose, now) {
     headAngle:calibration.headCount?calibration.headAngle/calibration.headCount:null
   };
   calibration = null;
-  $('calibrationHint').textContent=tr('校准完成，正在进入选关');
+  $('calibrationHint').textContent=tr('校准完成，开始动作练习');
   cameraStatus(tr('校准完成。向左右倾斜选关，拍翅确认。'));
   updateCameraButtons();
   startHandPractice();
@@ -1392,6 +1381,7 @@ function updatePose(now) {
   latestPose = readPose(landmarks,aspect);
   if(game.phase==='calibrating'&&calibration)recordCalibration(latestPose,now);
   if (!latestPose) {
+    if(practice)pausePractice(now);
     motion.leanCandidate=0;
     motion.steerDirection=0;
     motion.escapeAt=null;
@@ -1414,7 +1404,8 @@ function updatePose(now) {
       refreshCue();
     }
     const learning=game.phase==='handPractice';
-    const handPhase=learning&&practice.step>=0&&!practice.completed||game.phase==='grab'||game.phase==='dive'||
+    if(learning)resumePractice(now);
+    const handPhase=learning&&practice.state==='WAITING_FOR_INPUT'&&PRACTICE_STEPS[practice.index].action==='grab'||game.phase==='grab'||game.phase==='dive'||
       game.phase==='approach'&&game.grabReady;
     if (handPhase && (learning || game.carry<MAX_FRIES) && now-motion.handSampleAt>=BODY_INPUT_PERF.handIntervalMs) {
       motion.handSampleAt = now;
@@ -1430,7 +1421,7 @@ function updatePose(now) {
         cameraStatus(tr('手势识别中断。请重新开启摄像头。'),true);
       }
     }
-    if(latestPose && (!learning || practice?.step===-1))trackMotion(latestPose,now);
+    if(latestPose)trackMotion(latestPose,now);
   }
 }
 
@@ -1744,14 +1735,14 @@ $('calibrate').onclick = () => {
   cameraStatus(tr('摄像头连接后会自动校准。'));
 };
 $('bodyStart').onclick = () => {
-  if(neutral)startLevelSelection('body');
+  if(neutral)startHandPractice();
 };
 $('lessonRetry').hidden=true;
 $('lessonSkip').textContent=tr('隐藏指引');
 $('lessonSkip').onclick=()=>{bodyLesson=null;showBodyLesson();};
 $('keyboardStart').onclick = () => {startAudio();startLevelSelection('keyboard');};
 $('repeatPractice').onclick=startHandPractice;
-$('skipPractice').onclick=finishHandPractice;
+$('skipPractice').onclick=()=>{closeCamera();returnToSetup();};
 $('levelCard1').onclick=()=>chooseLevel(1,true);
 $('levelCard2').onclick=()=>chooseLevel(2,true);
 $('again').onclick = () => beginRound(mode,true);

@@ -1,5 +1,9 @@
 'use strict';
 const english = {
+  "返回模式选择":"Back to control modes","拍动双臂":"Flap your arms!","下一步":"Up next","跟着示范完成动作":"Copy the movement to continue.",
+  "先站直，再向左侧倾并保持片刻":"Stand upright, then lean left and hold briefly.",
+  "先站直，再向右侧倾并保持片刻":"Stand upright, then lean right and hold briefly.",
+  "校准完成，开始动作练习":"Calibration complete. Start motion practice.",
   "把手举到胸前":"Raise your hands in front of your chest",
   "快抢薯条！":"Grab those fries!",
   "双手反复张开、握拳，抢夺薯条。":"Open and close both hands to grab fries.",
