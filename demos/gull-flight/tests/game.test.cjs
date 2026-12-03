@@ -144,8 +144,8 @@ const baseApproachTime=approachFrames*.01;
 assert(baseApproachTime>=4&&baseApproachTime<=6);
 console.log(`LEVEL 2 base-speed approach: ${baseApproachTime.toFixed(2)}s`);
 run("currentLevel=2;beginRound('keyboard',true);game.z=APPROACH_LIMIT-400");
-const approachFar=run('approachSpeed(game)');
-run('game.z=APPROACH_LIMIT-160');assert(run('approachSpeed(game)')<approachFar);
+const approachFar=run('worldSpeed(game)');
+run('game.z=APPROACH_LIMIT-160');assert.equal(run('worldSpeed(game)'),approachFar);
 run("currentLevel=2;game={phase:'chase',z:1000,momentum:0,slow:0,obstacles:[{z:1850,kind:'sign',lane:1}]}");
 assert.equal(run('upcomingObstacle(game)'),undefined);
 run('game.momentum=174');assert.equal(run('upcomingObstacle(game)').z,1850);
@@ -498,3 +498,14 @@ run('updateFlight(1.4)');
 assert.equal(run('game.score'),2);
 assert.equal(run('game.phase'),'result');
 console.log('PASS: one feather per crash, empty-claw forced landing, reset and touchdown-only deposit.');
+
+// Folding should bypass the passive glide delay and stay active through both bands.
+run("beginRound('body',true);setPhase('approach');neutral={lift:-.27,angle:0};trackingPaused=false;game.flightHeight=game.heightFrom=game.heightTarget=215;game.heightLevel=2");
+run("trackMotion({span:1.05,lift:-.27,bothOut:.5,shoulderAngle:0,headAngle:null},20000);updateFlight(.016)");
+assert.equal(run('game.descendInput'),true);
+assert(run('game.flightHeight')<215);
+run("trackMotion({span:1.18,lift:-.27,bothOut:.59,shoulderAngle:0,headAngle:null},20016);for(let i=0;i<54;i++)updateFlight(1/60)");
+assert.equal(run('game.flightHeight'),65);
+run("trackMotion({span:1.5,lift:-.27,bothOut:.75,shoulderAngle:0,headAngle:null},21000)");
+assert.equal(run('game.descendInput'),false);
+console.log('PASS: folded wings descend immediately through both bands and release on spread.');

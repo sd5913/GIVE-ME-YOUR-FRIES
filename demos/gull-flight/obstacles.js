@@ -14,7 +14,7 @@ const FLIGHT_HEIGHTS=[65,155,215];
 const HEIGHT_TRANSITION_SECONDS=.3;
 const LANE_TRANSITION_SECONDS=.75;
 const GLIDE_START_SECONDS=1.05;
-const GLIDE_NEXT_STEP_SECONDS=.51;
+const GLIDE_NEXT_STEP_SECONDS=.43;
 const DIVE_SECONDS=1.20;
 const OBSTACLE_REACTION_SECONDS=RUNNER.reactionSeconds;
 const OBSTACLE_DEPTH=RUNNER.depth;
@@ -46,19 +46,12 @@ function flightSpeed(g){
  const speed=limit(tune.base+(g.momentum||0),tune.base,tune.max);
  return (landingApproach(g)?Math.min(160,speed):speed)*(g.slow?0.62:1);
 }
-function approachSpeed(g){
- const distance=Math.max(0,APPROACH_LIMIT-g.z);
- const t=limit(distance/300,0,1);
- const blend=t*t*(3-2*t);
- const cruise=flightSpeed(g);
- return Math.min(82,cruise)+(cruise-Math.min(82,cruise))*blend;
-}
 function setFlightHeight(g,level){
  const next=limit(level,0,FLIGHT_HEIGHTS.length-1);
  if(next===g.heightLevel)return;
  g.heightLevel=next;
  g.heightFrom=g.flightHeight??FLIGHT_HEIGHTS[1];
- const descendingTime=g.phase==='approach'||g.phase==='dive' ? .72 : .50;
+ const descendingTime=g.phase==='dive' ? .72 : .43;
  const transition=FLIGHT_HEIGHTS[next]<g.heightFrom ? descendingTime : HEIGHT_TRANSITION_SECONDS;
  g.heightDuration=Math.max(transition,Math.abs(FLIGHT_HEIGHTS[next]-g.heightFrom)/90*transition);
  g.heightElapsed=0;
@@ -68,7 +61,7 @@ function advanceFlightHeight(g,dt,descending=false){
  g.heightLevel??=1;
  g.flightHeight??=FLIGHT_HEIGHTS[g.heightLevel];
  g.heightTarget??=FLIGHT_HEIGHTS[g.heightLevel];
- if(descending&&!g.heightDescending)setFlightHeight(g,g.heightLevel-1);
+ if(descending && (!g.heightDescending || g.heightElapsed>=g.heightDuration))setFlightHeight(g,g.heightLevel-1);
  g.heightDescending=descending;
  if(descending)g.heightFlapTimer=0;
  else{
@@ -92,11 +85,10 @@ function applyFlapLift(g){
  setFlightHeight(g,(g.heightLevel??1)+1);
 }
 function worldSpeed(g){
- if(g.phase==='approach')return approachSpeed(g);
- if(g.phase==='chase')return flightSpeed(g);
+ if(g.phase==='approach'||g.phase==='chase')return flightSpeed(g);
  if(g.phase==='dive'){
   const t=limit(g.elapsed/DIVE_SECONDS,0,1);
-  return (TRAY_Z-105-g.diveFrom)*6*t*(1-t)/DIVE_SECONDS;
+  return (TRAY_Z-105-g.diveFrom)*6*t*(1-t)/DIVE_SECONDS + g.diveEntrySpeed*(1-t)*(1-3*t);
  }
  if(g.phase==='home')return 75;
  return 0;

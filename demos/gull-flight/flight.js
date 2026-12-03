@@ -534,6 +534,7 @@ function beginDive() {
   if (!canAct() || game.phase !== 'approach' || !game.ready || !isLinedUp(game)) return;
   setPhase('dive');
   game.diveFrom = game.z;
+  game.diveEntrySpeed = Math.min(game.approachVelocity||0,2*(TRAY_Z-105-game.z)/DIVE_SECONDS);
   setFlightHeight(game,0);
   playWind();
   refreshCue();
@@ -796,9 +797,10 @@ function updateFlight(dt) {
 
     updateHorizontal(dt,230);
     advanceFlightHeight(game,dt,mode==='keyboard'
-      ? heldKeys.has('KeyS')||heldKeys.has('ArrowDown') : false);
+      ? heldKeys.has('KeyS')||heldKeys.has('ArrowDown') : game.descendInput);
     refreshCue();
-    game.z = Math.min(APPROACH_LIMIT,game.z+approachSpeed(game)*dt);
+    game.z = Math.min(APPROACH_LIMIT,game.z+flightSpeed(game)*dt);
+    game.approachVelocity=dt>0?(game.z-from.z)/dt:0;
     resolveObstacleCrossings(from,{z:game.z,x:game.x,flightHeight:game.flightHeight},previousRouteTime,game.routeTime);
     if(game.phase==='result')return;
     if (!game.ready && game.z >= TRAY_Z-323) {
@@ -817,7 +819,8 @@ function updateFlight(dt) {
   } else if (game.phase === 'dive') {
     const from=frameFrom;
     const progress = limit(game.elapsed/DIVE_SECONDS,0,1);
-    game.z = game.diveFrom+(TRAY_Z-105-game.diveFrom)*progress*progress*(3-2*progress);
+    game.z = game.diveFrom+(TRAY_Z-105-game.diveFrom)*progress*progress*(3-2*progress)
+      +game.diveEntrySpeed*DIVE_SECONDS*progress*(1-progress)**2;
     game.x = smooth(game.x,routeX(game.target),dt,9);
     advanceFlightHeight(game,dt,true);
     resolveObstacleCrossings(from,{z:game.z,x:game.x,flightHeight:game.flightHeight},previousRouteTime,game.routeTime);
@@ -1024,7 +1027,10 @@ function trackMotion(pose, now) {
   inputSpread = limit((pose.span-1.06)/.7,0,1);
   const relativeLift=pose.lift-(neutral.lift ?? -.27);
   inputLift = limit(relativeLift*1.6,-1,1);
-  game.descendInput=false;
+  // Elbow span is normalized by shoulder width. Separate entry/release thresholds
+  // keep small tracking fluctuations from retriggering a descent.
+  game.descendInput=['approach','chase'].includes(game.phase) &&
+    pose.span < (game.descendInput ? 1.24 : 1.12);
   if(Math.abs(inputLift)>.2)motion.currentAction=inputLift>0?'拍翅上行':'拍翅下行';
   else motion.currentAction='停止拍翅，自然下降';
   if(game.phase==='levelSelect'){
