@@ -268,7 +268,7 @@ const handFrame=shape=>{
 };
 const sendHand=(shape,at,side='Right')=>{
  const result=handFrame(shape);result.handedness=[[{categoryName:side}]];
- run(`trackHand(${JSON.stringify(result)},${JSON.stringify(cameraPose)},16/9,${JSON.stringify(fullCrop)},${at})`);
+ run(`trackHand(${JSON.stringify(result)},${JSON.stringify(cameraPose)},16/9,${JSON.stringify(fullCrop)},${at*3})`);
 };
 run("currentLevel=2;beginRound('body',true);game.npcIndex=0;game.phase='approach';game.target=-1;game.x=routeX(-1);game.laneTarget=-1;game.z=APPROACH_LIMIT;game.ready=true;game.grabReady=true;game.flightHeight=65;game.heightLevel=0;game.heightTarget=65;game.heightFrom=65;game.heightElapsed=.3;game.heightDuration=.3;trackingPaused=false;motion=makeMotion();updateFlight(.01)");
 assert.equal(run('game.phase'),'approach');
@@ -282,7 +282,7 @@ assert.equal(run('game.npcs[0].stolen'),1);
 sendHand('Closed_Fist',6200);sendHand('Closed_Fist',6240);
 assert.equal(run('game.carry'),1);
 sendHand('Open_Palm',6300,'Left');sendHand('Open_Palm',6340,'Left');
-assert.equal(run('game.clawOpen'),false);
+assert.equal(run('game.clawOpen'),true);
 sendHand('Open_Palm',6400);sendHand('Open_Palm',6440);
 assert.equal(run('game.clawOpen'),true);
 sendHand('Closed_Fist',6500);sendHand('Closed_Fist',6540);
@@ -300,6 +300,34 @@ for(let npc=0;npc<3;npc++){
  assert.equal(run(`game.npcs[${npc}].stolen`),1);
 }
 console.log('PASS: camera glide descent, palm-triggered approach, buffered fist, same-hand repeated grabs, two-arm escape, all three NPCs.');
+// Feed both tracks through the recognizer adapter, including a reversed result order.
+run("currentLevel=2;beginRound('body',true);game.npcIndex=2;setPhase('grab')");
+const dualPose={...cameraPose,wrists:[{x:.44,y:.55,arm:15},{x:.56,y:.55,arm:16}]};
+function pair(left,right,at,swap=false){
+ const result={landmarks:[],gestures:[],handedness:[]};
+ for(const [i,shape] of (swap?[[1,right],[0,left]]:[[0,left],[1,right]])){
+  if(!shape)continue;
+  const frame=handFrame(shape);
+  frame.landmarks[0].forEach(p=>p.x=dualPose.wrists[i].x);
+  result.landmarks.push(frame.landmarks[0]);result.gestures.push(frame.gestures[0]);
+  result.handedness.push([{categoryName:(Boolean(i)!==swap)?'Right':'Left'}]);
+ }
+ run(`trackHand(${JSON.stringify(result)},${JSON.stringify(dualPose)},16/9,${JSON.stringify(fullCrop)},${at})`);
+}
+const palm='Open_Palm',fist='Closed_Fist';
+function stable(l,r,t){pair(l,r,t);pair(l,r,t+110,true);}
+stable(palm,palm,0);stable(fist,fist,180);stable(fist,fist,320);
+assert.equal(run('game.carry'),2);
+stable(palm,null,470);stable(fist,palm,650);stable(null,fist,820);
+assert.equal(run('game.carry'),4);
+stable(palm,null,1020);stable(null,null,1180);stable(fist,null,1560);
+assert.equal(run('game.carry'),4);
+run('game.npcs[2].stock=1');stable(palm,palm,1800);stable(fist,fist,1980);
+assert.equal(run('game.carry'),5);assert.equal(run('game.npcs[2].stock'),0);
+run('game.npcs[2].stock=3;game.carry=MAX_FRIES-1');stable(palm,palm,2200);stable(fist,fist,2390);
+assert.equal(run('game.carry'),run('MAX_FRIES'));assert.equal(run('game.npcs[2].stock'),2);
+run('beginChase(true)');assert.equal(run('game.phase'),'chase');assert.equal(run('game.carry'),run('MAX_FRIES'));
+console.log('PASS: independent hands, simultaneous and alternating closes, label flips, occlusion, stock/capacity limits and escape.');
 
 run("beginRound('body',true);setPhase('chase');neutral={shoulderAngle:0,headAngle:null,lift:-.6};motion=makeMotion()");
 run("for(let t=0;t<=500;t+=50){trackMotion({...restPose,shoulderAngle:8},t);updateHorizontal(.05)}");

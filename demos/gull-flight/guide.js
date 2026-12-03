@@ -138,12 +138,13 @@ function updateGuide(g, now) {
   // The route is frozen on tracking loss, so its turn instruction remains valid.
   if(direction && mode==='body')panel.hidden=false;
   panel.dataset.direction=direction<0?'left':direction>0?'right':'';
-  const art=fist?'fist':hands?'palm':motionType;
-  const title=key==='gull'?tr('滑翔到低空避开海鸥'):key.startsWith('ticket')?gateHint(g,nextGate(g)):key==='land'?tr('对准了 · 停拍降到低空'):hands ? tr(fist?'用同一只手握拳':'张开五指') :
+  const art=hands?'palm':motionType;
+  const title=key==='gull'?tr('滑翔到低空避开海鸥'):key.startsWith('ticket')?gateHint(g,nextGate(g)):key==='land'?tr('对准了 · 停拍降到低空'):hands ? tr('快抢薯条！') :
     holdLane ? tr(direction<0?'保持左线':'保持右线') : direction ? tr(direction<0?'向左侧倾':'向右侧倾') : guideCopy[key]?.[document.documentElement.lang==='en'?2:1] ?? tr('注意避让');
   const heading=document.getElementById('lessonTitle');
   if(heading.textContent!==title)heading.textContent=title;
-  if(detail.textContent!==(confirmed?'✓ '+confirmed:''))detail.textContent=confirmed?'✓ '+confirmed:'';
+  const hint=hands?tr('双手反复张开、握拳，抢夺薯条。'):confirmed?'✓ '+confirmed:'';
+  if(detail.textContent!==hint)detail.textContent=hint;
   if(panel.dataset.art!==art){
     panel.dataset.art=art;
     panel.dataset.motion=motionType;
@@ -152,6 +153,13 @@ function updateGuide(g, now) {
 }
 
 function gestureIllustration(art){
+  if(art==='palm'||art==='fist'){
+    const pair=shape=>'<g class="pair-'+shape+'" stroke="#263f50" stroke-width="3">'+
+      '<use href="#guide-'+shape+'" transform="translate(-52 8) scale(.74)"/>'+
+      '<use href="#guide-'+shape+'" transform="translate(232 8) scale(-.74 .74)"/></g>';
+    return '<svg viewBox="0 0 180 145">'+pair('palm')+pair('fist')+
+      '<g class="pair-fries" fill="#ffc347" stroke="#875925" stroke-width="2"><rect x="44" y="54" width="9" height="35" rx="3"/><rect x="127" y="54" width="9" height="35" rx="3"/></g></svg>';
+  }
   const hand=art==='palm'||art==='fist';
   const arrows={
     flap:'M20 44v34m-6-7 6 7 6-7m-12-20 6-7 6 7 M160 44v34m-6-7 6 7 6-7m-12-20 6-7 6 7',

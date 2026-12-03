@@ -1,5 +1,8 @@
 'use strict';
 const english = {
+  "把手举到胸前":"Raise your hands in front of your chest",
+  "快抢薯条！":"Grab those fries!",
+  "双手反复张开、握拳，抢夺薯条。":"Open and close both hands to grab fries.",
   "飞羽":"Plumage","撞掉一羽、一根薯条！":"One feather and one fry down!","撞掉一根飞羽！":"Lost a flight feather!","羽毛放假，迫降收摊！":"Out of feathers. Emergency landing!",
   "黄昏港口夜市 · 连续偷薯条":"Harbour night market · Multi-stop fry heist",
   "漏券了！继续飞":"Missed ticket! Keep flying",

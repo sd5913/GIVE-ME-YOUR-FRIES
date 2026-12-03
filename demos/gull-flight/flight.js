@@ -55,7 +55,7 @@ let bodyLesson=null;
 
 function makeMotion() {
   return {lean:0, leanAt:null, raised:false, open:false,
-    escapeAt:null, hand:null, activeHand:null, handStatus:'', candidate:null, candidateAt:0,
+    escapeAt:null, hand:null, gripTracks:new Map(), handStatus:'', candidate:null, candidateAt:0,
     handSeenAt:-Infinity, handSampleAt:-Infinity, handCrop:null,
     lastGrabAt:-Infinity,poseAt:null,
     steerDirection:0,leanCandidate:0,leanCandidateAt:0,selectionArmed:true,
@@ -114,6 +114,7 @@ function setPhase(phase) {
   if(phase!=='handPractice')practice=null;
   $('handSchool').hidden=phase!=='handPractice';
   $('repeatPractice').hidden=phase!=='levelSelect'||mode!=='body';
+  if(phase==='approach' || phase==='chase')motion.gripTracks.clear();
   game.phase = phase;
   game.elapsed = 0;
   stage.dataset.phase = phase;
@@ -411,7 +412,7 @@ function refreshCue() {
     else cue(key ? (game.carry ? tr('再抢一根，还是逃？') : tr('抢薯条！')) : tr('张开手掌'),key
       ? tr('E 抓一根 · ')+escape
       : game.carry ? tr('张开手掌继续抓取，或展翅逃跑')
-        : motion.handStatus || tr('把一只手伸到胸前，掌心朝向摄像头'));
+        : motion.handStatus || tr('双手反复张开、握拳，抢夺薯条。'));
   } else if (game.phase === 'chase') {
     const gate=nextGate(game), hazard=upcomingObstacle(game);
     if(gate && (!hazard || gate.z<=hazard.z)){
@@ -525,8 +526,6 @@ function beginDive() {
 }
 
 function beginGrab() {
-  const activeHand=motion.activeHand;
-  const pendingGrab=Boolean(game.pendingGrab);
   game.x = routeX(game.target);
   motion.escapeAt = null;
   motion.handStatus = '';
@@ -535,10 +534,10 @@ function beginGrab() {
   game.grabReady=false;
   game.pendingGrab=false;
   lessonStep(3);
-  if(activeHand){
-    openClaw(activeHand.arm??activeHand.side);
-    if(pendingGrab)closeClaw(motion.hand);
+  for(const grip of motion.gripTracks.values()){
+    if(grip.pending){grip.pending=false;collectFry();}
   }
+  syncClawPreview();
   refreshCue();
 }
 
@@ -554,6 +553,11 @@ function openClaw(hand) {
 function closeClaw(hand) {
   if (!canAct() || game.phase !== 'grab' || !game.clawOpen || hand !== motion.hand) return;
   game.clawOpen = false;
+  collectFry();
+}
+
+function collectFry(){
+  if(!canAct() || game.phase!=='grab' || game.carry>=MAX_FRIES || game.npcs[game.npcIndex].stock<=0)return;
   confirmArmAction('已握拳抓取');
   game.clawSnap = .28;
   game.carry++;
@@ -609,7 +613,7 @@ function beginChase(confirmedSpread=false) {
   game.grabReady=false;
   game.palmReady=false;
   game.pendingGrab=false;
-  motion.activeHand=null;
+  motion.gripTracks.clear();
   motion.hand=null;
   game.grabPending = 0;
   game.remaining = LEVELS[currentLevel].escape;
@@ -1077,12 +1081,13 @@ function classifyHand(points, aspect, category) {
   return null;
 }
 
+const GRAB_INPUT = Object.freeze({stableMs:100, graceMs:300, cooldownMs:200});
 const PRACTICE_SUCCESS_MS=1400;
 const PRACTICE_CELEBRATION_MS=3000;
 const practiceSteps=[
-  ['伸一只手到胸前','让整只手入镜','✓ 小爪就位！'],
+  ['把手举到胸前','双手反复张开、握拳，抢夺薯条。','✓ 小爪就位！'],
   ['张开五指','掌心朝向镜头','✓ 瞄准薯条！'],
-  ['用同一只手握拳','','✓ 第一根到爪！']
+  ['快抢薯条！','双手反复张开、握拳，抢夺薯条。','✓ 第一根到爪！']
 ];
 let practice=null;
 
@@ -1093,6 +1098,7 @@ function startHandPractice(){
   practice={step:-1,flaps:0,hand:null,since:null,lastSeen:-Infinity,lastSample:-Infinity,advanceAt:0};
   setPhase('handPractice');
   $('practiceFlightArt').innerHTML=gestureIllustration('flap');
+  $('practiceFlightArt').dataset.demo='flap';
   showPractice();
 }
 
@@ -1103,6 +1109,11 @@ function showPractice(hint=''){
     ? ['拍两下翅膀','','✓ 翅膀有劲！']
     : practiceSteps[step];
   $('handSchool').dataset.step=step;
+  const art=$('practiceFlightArt');
+  if((step===1||step===2) && art.dataset.demo!=='grab'){
+    art.innerHTML=gestureIllustration('palm');
+    art.dataset.demo='grab';
+  }
   $('handSchool').dataset.ok=advanceAt?'yes':'no';
   $('skipPractice').hidden=false;
   $('practiceTitle').textContent=tr(advanceAt?success:title);
@@ -1199,54 +1210,61 @@ function trackHand(result, pose, aspect, crop, now) {
     const shape = classifyHand(world || points,world ? 1 : aspect*crop.width/crop.height,result.gestures[index]?.[0]);
     const inFront = Math.abs(palm.x-pose.shoulderX)*aspect<pose.torso*1.48 &&
       palm.y>pose.shoulderY-pose.torso*.94 && palm.y<pose.hipY+pose.torso*.26;
-    return {side,arm,shape,inFront};
+    return {side,arm,shape,inFront,wrist};
   }).filter(Boolean);
 
   if(game.phase==='handPractice'){samplePractice(hands,now);return;}
-  const hand = diving||game.clawOpen||motion.activeHand
-    ? hands.find(candidate=>sameTrackedHand(candidate,motion.activeHand))
-    : hands.find(candidate=>candidate.inFront&&candidate.shape==='Open_Palm'&&(candidate.arm||candidate.side));
-  if (hand) motion.handSeenAt = now;
-  if (!hand && game.clawOpen && now-motion.handSeenAt>BODY_INPUT.handGraceMs) {
-    game.clawOpen = false;
-    motion.activeHand=null;
+  updateGrabHands(hands,now,pose.torso,aspect);
+}
+
+function syncClawPreview(){
+  game.clawOpen=Array.from(motion.gripTracks.values()).some(grip=>grip.armed);
+}
+
+function updateGrabHands(hands,now,torso,aspect){
+  const tracks=motion.gripTracks;
+  for(const [id,grip] of tracks){
+    if(now-grip.seen>GRAB_INPUT.graceMs)tracks.delete(id);
   }
-  const status = game.clawOpen||diving
-    ? (hand ? tr('已识别张手 · 握紧同一只手') : tr('请把刚才那只手放回镜头里'))
-    : hands.some(candidate=>candidate.inFront) ? tr('已看到手 · 请张开五指') :
-      hands.length ? tr('已看到手 · 请把手抬到胸口前') : tr('还没看到手 · 掌心朝向摄像头');
-  if (motion.handStatus!==status) {
-    motion.handStatus = status;
-    refreshCue();
+  // Both wrists use raw camera coordinates. Mirroring is display-only.
+  const claimed=new Map();
+  for(const hand of hands.filter(h=>h.inFront)){
+    const near=[...tracks.entries()].filter(([,g])=>
+      Math.hypot((hand.wrist.x-g.wrist.x)*aspect,hand.wrist.y-g.wrist.y)<torso*.48);
+    const id=hand.arm ?? (near.length===1 ? near[0][0] : hand.side);
+    if(id==null)continue;
+    // Two observations assigned to the same wrist are ambiguous.
+    claimed.set(id,claimed.has(id)?null:hand);
   }
-  if(diving&&game.pendingGrab)return;
-  const expected = game.clawOpen||diving ? 'Closed_Fist' : 'Open_Palm';
-  if (!hand || hand.shape!==expected) {
-    motion.candidate = null;
-    return;
+  for(const [id,grip] of tracks){
+    if(!claimed.get(id)){grip.candidate=null;if(claimed.has(id))grip.armed=false;}
   }
-  if (!motion.candidate || !sameTrackedHand(hand,motion.candidate) || motion.candidate.shape!==expected) {
-    motion.candidate = hand;
-    motion.candidateAt = now;
-    return;
+  for(const [id,hand] of claimed){
+    if(!hand)continue;
+    const grip=tracks.get(id) ?? {armed:false, pending:false,lastClose:-Infinity};
+    tracks.set(id,grip);
+    grip.seen=now;grip.wrist=hand.wrist;
+    if(!hand.shape){grip.armed=false;grip.candidate=null;continue;}
+    if(grip.candidate!==hand.shape){
+      grip.candidate=hand.shape;grip.since=now;continue;
+    }
+    if(now-grip.since<GRAB_INPUT.stableMs)continue;
+    if(hand.shape==='Open_Palm'){
+      if(!grip.armed)confirmArmAction('已识别张手');
+      grip.armed=true;
+      if(game.phase==='approach' && game.grabReady){game.palmReady=true;beginDive();}
+    }else if(grip.armed){
+      grip.armed=false;
+      if(now-grip.lastClose<GRAB_INPUT.cooldownMs)continue;
+      grip.lastClose=now;
+      if(game.phase==='dive'){grip.pending=true;game.pendingGrab=true;}
+      if(game.phase==='grab')collectFry();
+    }
   }
-  if (now-motion.candidateAt<BODY_INPUT.handConfirmMs) return;
-  motion.candidate = null;
-  motion.handStatus = '';
-  if(preparing){
-    motion.activeHand = hand;
-    game.palmReady=true;
-    confirmArmAction('已识别张手');
-    motion.currentAction='张开手掌，自动接近';
-    beginDive();
-  }else if(diving){
-    game.pendingGrab=true;
-    motion.currentAction='握拳已缓存';
-  }else if(game.clawOpen){
-    closeClaw(motion.hand);
-  }else{
-    motion.activeHand=hand;
-    openClaw(hand.arm??hand.side);
+  if(game.phase==='grab'){
+    const wasOpen=game.clawOpen;
+    syncClawPreview();
+    if(wasOpen!==game.clawOpen)refreshCue();
   }
 }
 

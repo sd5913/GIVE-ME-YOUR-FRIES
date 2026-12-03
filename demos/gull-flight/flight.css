@@ -6,6 +6,14 @@
   --line:#d2e4e957;
   font-family:"DM Sans",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
 }
+.pair-palm{animation:pair-open 2s steps(1,end) infinite}
+.pair-fist{animation:pair-close 2s steps(1,end) infinite}
+.pair-fries{animation:pair-success 2s steps(1,end) infinite}
+@keyframes pair-open{0%,76%,100%{opacity:1}40%{opacity:0}}
+@keyframes pair-close{0%,76%,100%{opacity:0}40%{opacity:1}}
+@keyframes pair-success{0%,76%,100%{opacity:0}52%{opacity:1}}
+#handSchool:is([data-step="1"],[data-step="2"]) #practiceFlightArt{display:block}
+#handSchool:is([data-step="1"],[data-step="2"]) .practice-hand-art{display:none}
 #wingPrompt{position:absolute;inset:40% 7% auto;display:flex;justify-content:space-between;pointer-events:none;z-index:3}
 #wingPrompt span{font-size:clamp(65px,13vw,180px);filter:drop-shadow(0 3px 5px #102c3a);transform-origin:bottom right;animation:prompt-wing 1.4s ease-in-out infinite}
 #wingPrompt span:last-child{scale:-1 1}
