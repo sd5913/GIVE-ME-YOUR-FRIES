@@ -129,21 +129,11 @@ function drawCoast(horizon, cameraX, now) {
     const y=horizon+18+j*9, x=sunX+Math.sin(j*2.1+now*.45)*(6+j*3);
     line([[x-8-j,y],[x+7+j,y]],'#ffe3a88a',2);
   }
-  // A stolen fry riding a tin of sardines, bobbing beyond the playable pier.
-  const bob=Math.sin(now*2.4)*3, boatX=955-shift+Math.sin(now*.22)*27, boatY=horizon+48+bob;
-  paint.save();paint.translate(boatX,boatY);paint.rotate(.05*Math.sin(now*2.4));
-  rounded(-7,-33,11,31,3,'#ffce66',ink,2);
-  oval(-2,-26,1.6,2,ink);line([[0,-21],[5,-23]],ink,1.5);
-  shape([[-25,-6],[24,-6],[17,5],[-17,5]],'#df7458',ink,2);
-  line([[-22,-1],[18,-1]],'#ffdfaf',2);paint.restore();
   for(let i=0;i<5;i++){
     const wx=106+i*233+Math.sin(now*.8+i)*9-shift*.4,wy=horizon+18+(i%3)*18;
     line([[wx-21,wy+3],[wx-8,wy],[wx-2,wy-5],[wx+2,wy],[wx+17,wy+2]],'#e1f6dfaa',2);
   }
-  const sailX = 243 - shift, sailY = horizon + 42+Math.sin(now*1.7)*2;
-  shape([[sailX-15,sailY],[sailX+17,sailY],[sailX+10,sailY+7],[sailX-11,sailY+7]],'#ba5a47',ink,1.5);
-  shape([[sailX-2,sailY-4],[sailX-2,sailY-30],[sailX+13,sailY-4]],'#fff3cf',ink,1.2);
-  shape([[sailX-5,sailY-4],[sailX-5,sailY-22],[sailX-15,sailY-4]],'#ffe0a2');
+
 }
 
 function projection(view, horizontalScale) {
@@ -154,7 +144,7 @@ function projection(view, horizontalScale) {
   };
 }
 
-function drawPier(view, project) {
+function drawPier(view, project, queue, now) {
   const start = Math.max(0,view.z + 45);
   const end = NEST_Z + 135;
   const deck = (left,right,near,far,y=0) => [
@@ -189,6 +179,7 @@ function drawPier(view, project) {
   }
   for (let z=end-35; z>start; z-=155) {
     for (const x of [-241,241]) {
+      queue.push([z,()=>{
       const [sx,base,s]=project(x,0,z);
       if (z+155<=end && s<7) {
         const far=project(x,29,z+155), near=project(x,29,z);
@@ -203,11 +194,14 @@ function drawPier(view, project) {
         paint.strokeStyle='#e9c893';
         paint.stroke();
       }
-      if (s>7) continue;
+      if (s>7) return;
       rounded(sx-6*s,base-42*s,12*s,45*s,3*s,'#916d54',ink,limit(s*1.6,.6,4));
       line([[sx-3*s,base-23*s],[sx-3*s,base-5*s]],'#c99a6b',limit(s,.5,3));
       oval(sx,base-40*s,7*s,3.1*s,'#ebc591',ink,limit(s*1.25,.5,3));
       for (const band of [28,31]) line([[sx-5*s,base-band*s],[sx+5*s,base-(band-1)*s]],'#efd4a0',limit(s*1.8,.6,4));
+      const index=Math.round((end-35-z)/155);
+      if(index%7===(x<0?2:5))hangingRing(sx,base-39*s,s,now+index);
+      }]);
     }
   }
 }
@@ -468,8 +462,8 @@ function previewFirstSign(game,obstacle) {
   return currentLevel===1 && game.phase==='grab' && game.carry>0 && obstacle===game.obstacles[0] && obstacle.kind==='sign';
 }
 
-function drawObstacles(game,project,view) {
-  for (const obstacle of [...(game.obstacles || [])].reverse()) {
+function drawObstacles(game,project,view,obstacles=game.obstacles || []) {
+  for (const obstacle of obstacles) {
     const distance=obstacle.z-view.z;
     if (distance<=44 || distance>1250) continue;
     const earlyPreview=previewFirstSign(game,obstacle);
@@ -686,10 +680,12 @@ function drawTalons(game, now, reach) {
 }
 
 // Place each stall's legs inside the pier rails (x = ±241).
-function drawMarketStalls(project,view,game){
-  const sites=[1420,3830,6540];
+const marketSites=[1420,3830,6540];
+function drawMarketStalls(project,view,game,site){
+  const sites=marketSites;
   for(let i=0;i<sites.length;i++){
     const z=sites[i],distance=z-view.z;
+    if(z!==site)continue;
     if(distance<180||distance>850)continue;
     if(['approach','dive','grab','launch'].includes(game.phase))continue;
     if(game.obstacles?.some(o=>!o.passed && Math.abs(o.z-z)<420 && o.z-view.z<850))continue;
@@ -728,14 +724,15 @@ function drawFlight(game, view, now) {
   paint.translate(W/2,H/2);
   paint.rotate(view.bank);
   paint.translate(-W/2,-H/2);
-  drawPier(view,project);
-  drawNest(game,project,now);
-  if(currentLevel===2){
-    drawMarketStalls(project,view,game);
-  }
-  drawObstacles(game,project,view);
+  const queue=[];
+  drawHarborBoats(project,view,now);
+  drawPier(view,project,queue,now);
+  queueHarbor(queue,project,view,now);
+  queue.push([NEST_Z,()=>drawNest(game,project,now)]);
+  if(currentLevel===2)for(const z of marketSites)queue.push([z,()=>drawMarketStalls(project,view,game,z)]);
+  for(const obstacle of game.obstacles || [])queue.push([obstacle.z,()=>drawObstacles(game,project,view,[obstacle])]);
   const gate=nextGate(game);
-  if(gate){
+  if(gate)queue.push([gate.z,()=>{
     const [x,y,scale]=project(routeX(gate.lane),FLIGHT_HEIGHTS[gate.band],gate.z);
     paint.save();paint.translate(x,y);paint.scale(scale,scale);
     oval(0,0,36,29,'#fff5cc24','#254452',4);
@@ -747,8 +744,10 @@ function drawFlight(game, view, now) {
     shape([[-8,-1],[3,-1],[1,6],[-6,6]],'#d96b4a',ink,.8);
     line([[9,-3],[11,-3]],ink,.7);line([[9,1],[11,1]],ink,.7);
     paint.restore();
-  }
-  drawOwner(game,project,now);
+  }]);
+  queue.push([TRAY_Z,()=>drawOwner(game,project,now)]);
+  queue.sort((a,b)=>b[0]-a[0]);
+  for(const [,draw] of queue)draw();
   paint.restore();
 
   if (view.speed > .26) {

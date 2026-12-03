@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 350" width="190" height="350">
+<title>Coral seagull pennant — refined</title><desc>Rod is independent of cloth. Top left attachment (22,24); outer rope attachment (165,82). Transparent.</desc>
+<defs>
+<clipPath id="clothClip"><path d="M29 30Q95 51 157 82L159 327L94 281L29 310Z"/></clipPath>
+<linearGradient id="coral" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#e96f66"/><stop offset=".48" stop-color="#ff8c78"/><stop offset="1" stop-color="#f57d6b"/></linearGradient>
+<linearGradient id="cream" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#f0dcc2"/><stop offset=".48" stop-color="#fff4dc"/><stop offset="1" stop-color="#fff0d6"/></linearGradient>
+</defs>
+<g id="banner-cloth" stroke="#283c4e" stroke-width="8" stroke-linejoin="round">
+<path d="M29 30Q95 51 157 82L159 327L94 281L29 310Z" fill="url(#cream)"/>
+<g clip-path="url(#clothClip)" stroke="none">
+<path d="M28 27Q98 52 159 80L159 222Q96 205 28 186Z" fill="url(#coral)"/>
+<path d="M28 30Q95 53 159 82L159 95Q96 65 28 42Z" fill="#b7a9b5" opacity=".75"/>
+<path d="M28 30Q96 54 159 81L159 87Q96 60 28 36Z" fill="#fff1d7"/>
+<path d="M30 41L40 44L40 307L29 315Z" fill="#b36560" opacity=".15"/>
+<path d="M145 80L157 84L159 327L148 318Z" fill="#d8b0a1" opacity=".25"/>
+<g id="seagull-emblem" fill="#fff5dd" transform="translate(43 122) rotate(9 47 35)">
+<path d="M8 13Q9 6 20 6Q32 7 33 19L33 28C43 27 53 28 61 34Q70 40 76 46L93 54Q97 58 91 60L77 55L83 61Q80 64 74 62L62 56Q47 61 33 51Q17 43 20 29L21 19Q20 13 15 14L5 17Z"/>
+<path d="M39 50L41 59Q42 63 36 65L33 64L34 61L37 60L36 50ZM51 53L54 62Q54 65 59 65L61 68Q54 70 50 66L47 54Z"/>
+</g>
+</g><path d="M29 30Q95 51 157 82L159 327L94 281L29 310Z" fill="none"/>
+</g>
+<g id="banner-rod" stroke="#283c4e" stroke-linecap="round" stroke-linejoin="round">
+<path d="M22 24L165 82" stroke-width="22"/><path d="M22 24L165 82" stroke="#c7a18b" stroke-width="13"/><path d="M24 20L164 77" stroke="#fff2dd" stroke-width="6"/>
+<ellipse cx="22" cy="24" rx="13" ry="17" fill="#c9a18d" stroke-width="6"/><ellipse cx="19" cy="20" rx="7" ry="11" fill="#fce0c0" stroke="none"/><path d="M21 10Q30 15 28 25" fill="none" stroke="#fff4da" stroke-width="2.5"/>
+<ellipse cx="165" cy="82" rx="9" ry="12" fill="#e9bc9a" stroke-width="6"/><path d="M162 75L161 85" fill="none" stroke="#fff1d7" stroke-width="3"/>
+</g></svg>

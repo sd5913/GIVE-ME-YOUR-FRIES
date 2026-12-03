@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 1020" width="480" height="1020">
+<title>Coastal wooden lamp — refined</title><desc>Ground anchor (86,1000); banner attachment (109,294); separate vector groups. Transparent background.</desc>
+<defs>
+<linearGradient id="wood" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#ae735b"/><stop offset=".34" stop-color="#d48d63"/><stop offset=".75" stop-color="#eda471"/><stop offset="1" stop-color="#ffc38d"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#77849a"/><stop offset=".6" stop-color="#9da0ae"/><stop offset="1" stop-color="#c8b6aa"/></linearGradient>
+<linearGradient id="foot" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#405b72"/><stop offset=".62" stop-color="#637e93"/><stop offset="1" stop-color="#4b647e"/></linearGradient>
+<linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe3a0"/><stop offset="1" stop-color="#fff6d9"/></linearGradient>
+<clipPath id="poleClip"><path d="M35 37C35 12 119 12 119 37L124 953Q84 971 43 953Z"/></clipPath>
+<clipPath id="shadeClip"><path d="M223 277C233 231 277 193 337 193C397 193 439 226 453 277Q337 218 223 277Z"/></clipPath>
+</defs>
+<g id="lamp-post" stroke="#283c4e" stroke-linecap="round" stroke-linejoin="round">
+<g id="wooden-pole">
+<path d="M35 37C35 12 119 12 119 37L124 953Q84 971 43 953Z" fill="url(#wood)" stroke-width="9"/>
+<g clip-path="url(#poleClip)" stroke="none">
+<path d="M35 20L62 20L67 940L42 954Z" fill="#a36b57" opacity=".55"/>
+<path d="M96 29Q112 31 114 42L119 862Q113 879 102 883Z" fill="#ffc38c"/>
+<path d="M60 31Q72 27 84 28L84 82L61 88Z" fill="#e6a075"/>
+<path d="M35 121Q83 101 121 133L121 155Q94 132 66 152L65 871Q87 900 124 875L124 965H35Z" fill="#a36a55" opacity=".32"/>
+<path d="M69 160Q83 145 97 145L101 868Q92 886 72 890Z" fill="#f0a06a" opacity=".65"/>
+<path d="M43 934Q85 949 124 931L124 961H43Z" fill="#975e50" opacity=".42"/>
+</g><path d="M35 37C35 12 119 12 119 37L124 953Q84 971 43 953Z" fill="none" stroke-width="9"/>
+</g>
+<g id="base">
+<path d="M33 951Q32 937 82 937Q133 937 137 952L145 984Q143 1002 85 1002Q25 1002 24 984Z" fill="url(#foot)" stroke-width="8"/>
+<path d="M36 949Q83 966 135 949L137 959Q84 978 34 960Z" fill="#9ba7af" stroke="none"/>
+<path d="M35 966L54 973L53 991Q44 991 32 985Z" fill="#70879a" stroke="none" opacity=".72"/>
+</g>
+<g id="lamp-bracket">
+<path d="M27 102Q75 81 125 101Q132 105 133 117L133 132Q133 148 118 146Q72 134 35 149Q21 150 21 136V115Q21 107 27 102Z" fill="url(#metal)" stroke-width="9"/>
+<path d="M30 109Q44 102 64 102L64 137Q43 138 30 141Z" fill="#77859d" stroke="none"/>
+<path d="M65 99Q96 95 119 104L119 109Q91 101 65 106Z" fill="#cfbbb0" stroke="none"/>
+<path d="M120 124C157 116 190 109 221 106" fill="none" stroke-width="25"/>
+<path d="M120 124C157 116 190 109 221 106" fill="none" stroke="#8792a4" stroke-width="14"/>
+<path d="M127 120L210 104" fill="none" stroke="#b3b2b8" stroke-width="3"/>
+<path d="M117 221C160 211 182 185 201 137C220 89 249 81 278 86C315 91 342 119 340 162" fill="none" stroke-width="30"/>
+<path d="M117 221C160 211 182 185 201 137C220 89 249 81 278 86C315 91 342 119 340 162" fill="none" stroke="#77859b" stroke-width="17"/>
+<path d="M126 215C163 204 181 179 201 133C221 92 249 83 277 90C310 97 333 121 333 153" fill="none" stroke="#c6b5ac" stroke-width="4"/>
+<path d="M133 225C164 219 181 201 197 177" fill="none" stroke="#53677e" stroke-width="3"/>
+</g>
+<g id="lamp-shade">
+<path d="M303 198V179C303 151 371 150 374 179L374 199Z" fill="url(#metal)" stroke-width="8"/>
+<path d="M312 178Q314 163 337 163L337 193L312 195Z" fill="#6c7a90" stroke="none"/>
+<path d="M223 277C233 231 277 193 337 193C397 193 439 226 453 277Q337 218 223 277Z" fill="url(#metal)" stroke-width="8"/>
+<g clip-path="url(#shadeClip)" stroke="none">
+<path d="M222 278C232 232 275 196 334 193Q291 216 285 259Z" fill="#737e92"/>
+<path d="M337 197C392 203 430 235 445 269L432 264Q401 219 337 197Z" fill="#d9bfb0" opacity=".82"/>
+<path d="M230 274Q338 217 448 274L448 280Q338 230 230 280Z" fill="#53647a"/>
+</g>
+<path d="M223 277C233 231 277 193 337 193C397 193 439 226 453 277Q337 218 223 277Z" fill="none" stroke-width="8"/>
+<path d="M223 277Q337 222 453 277C462 292 405 312 338 313C269 313 214 292 223 277Z" fill="url(#lit)" stroke-width="8"/>
+<g id="light-bulb" stroke="none"><path d="M295 256Q297 303 338 313Q378 304 381 256Q338 249 295 256Z" fill="#fffdf3"/><path d="M303 256Q307 293 338 301Q368 293 373 256Q338 250 303 256Z" fill="#ffe29a"/><path d="M310 260Q319 282 330 285" fill="none" stroke="#fff4cd" stroke-width="4" opacity=".65"/></g>
+<path d="M223 277Q337 222 453 277" fill="none" stroke-width="7"/>
+</g>
+</g></svg>
