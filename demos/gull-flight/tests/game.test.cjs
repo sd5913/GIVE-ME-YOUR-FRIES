@@ -180,8 +180,9 @@ run("currentLevel=1;beginRound('keyboard',true);setPhase('chase');game.z=2140;ga
 assert.equal(run('game.obstacles[0].state'),'cleared');assert.equal(run('game.carry'),2);
 run('game.x=routeX(1);updateFlight(.05)');assert.equal(run('game.carry'),2);
 run("currentLevel=2;beginRound('keyboard',true);setPhase('grab');openClaw('keyboard');closeClaw('keyboard');openClaw('keyboard');closeClaw('keyboard');");assert.equal(run('game.carry'),2);assert.equal(run('game.attack.duration'),2.8);run('updateAttack(3)');assert.equal(run('game.carry'),0);
-run("beginRound('keyboard',true);flap();flap();game.x=routeX(1);game.laneTarget=1;game.laneFrom=game.x;game.laneElapsed=LANE_TRANSITION_SECONDS;for(let i=0;i<400;i++)updateFlight(.04)");assert.equal(run('game.npcs[0].skipped'),true);
-console.log('PASS: both levels finish; cumulative stealing, attack loss, skip, reset, live guide updates.');
+run("beginRound('keyboard',true);flap();flap();game.x=routeX(1);game.laneTarget=1;game.laneFrom=game.x;game.laneElapsed=LANE_TRANSITION_SECONDS;for(let i=0;i<400;i++)updateFlight(.04)");assert.equal(run('game.phase'),'approach');assert.equal(run('game.z'),run('APPROACH_LIMIT'));
+run("heldKeys.add('KeyA');for(let i=0;i<100&&game.phase!=='grab';i++)updateFlight(.04);heldKeys.clear()");assert.equal(run('game.phase'),'grab');
+console.log('PASS: both levels finish; cumulative stealing, attack loss, late alignment and grab, reset, live guide updates.');
 assert.equal(run("obstacleCollision({kind:'sign',lane:0},{x:80,flightHeight:200},0)"),false);
 assert.equal(run("obstacleCollision({kind:'sign',lane:0},{x:0,flightHeight:200},0)"),true);
 assert.equal(run("obstacleCollision({kind:'sign',lane:0},{x:40,flightHeight:48},0)"),false);

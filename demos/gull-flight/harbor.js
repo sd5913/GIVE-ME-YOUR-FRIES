@@ -40,7 +40,7 @@ const harborReady=Promise.all([
   loadFlagParts('bunting_flags_refined',false).then(parts=>harborSprites.flags=parts)
 ]);
 const lampDepths=[410,1130,1980,2820,3770,4630,5520,6450,7380];
-const lampX=-224, lampUnit=.233;
+const lampX=-234, lampUnit=.213;
 const renderLimit=3600;
 function visibleHarborPoint(view,z){return z>view.z+45 && z<view.z+renderLimit;}
 function groundedProp(project,x,z,width,name){
@@ -54,9 +54,9 @@ function groundedProp(project,x,z,width,name){
 function drawHarborLamp(project,z,time,index){
   const img=harborSprites.lamp_post_refined;if(!img)return;
   const [x,y,s]=project(lampX,0,z),u=s*lampUnit;
-  if(x+400*u<0||x-90*u>W||y-1000*u>H)return;
-  oval(x+18*u,y,52*u,11*u,'#67577330');
-  paint.save();paint.translate(x,y);paint.scale(u,u);paint.translate(-86,-1000);
+  if(x+90*u<0||x-400*u>W||y-1000*u>H)return;
+  oval(x-18*u,y,52*u,11*u,'#67577330');
+  paint.save();paint.translate(x,y);paint.scale(-u,u);paint.translate(-86,-1000);
   paint.drawImage(img,0,0,480,1020);
   const banner=harborSprites.banner;
   if(banner){
@@ -78,7 +78,7 @@ function queueBunting(queue,project,view,a,b,time){
   // The fixed rod tip is offset in billboard space, exactly as the lamp is drawn.
   function point(t){
     const z=a+t*(b-a),[x,y,s]=project(lampX,height-38*4*t*(1-t),z);
-    return [x+(109-22+165-86)*lampUnit*s,y,s];
+    return [x-(109-22+165-86)*lampUnit*s,y,s];
   }
   const clip=(view.z+45-a)/(b-a);
   for(let i=0;i<20;i++){
@@ -144,7 +144,7 @@ function drawHarborBoats(project,view,time){
 
 // Browsers may block music until the first gesture. Retry on interaction and
 // follow the existing menu and mute controls without changing their handlers.
-const openingMusic=new Audio(harborRoot+'menu.mp3');
+const openingMusic=new Audio(harborRoot+'menu-from-17.m4a');
 openingMusic.preload='auto';openingMusic.loop=true;openingMusic.volume=.30;
 function syncOpeningMusic(){
   if(!muted && !document.hidden && ['welcome','setup','levelSelect'].includes(stage.dataset.phase)){

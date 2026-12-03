@@ -813,15 +813,11 @@ function updateFlight(dt) {
       refreshCue();
     }
     if(game.grabReady&&game.palmReady&&game.phase==='approach')beginDive();
-    if(currentLevel===2 && game.z>=APPROACH_LIMIT && !isLinedUp(game)){
-      game.skipWait=(game.skipWait||0)+dt;
-      if(game.skipWait>2){game.npcs[game.npcIndex].skipped=true;setPhase('grab');beginChase(true);}
-    }else game.skipWait=0;
     if (mode==='keyboard' && game.ready && isLinedUp(game) && game.z>=APPROACH_LIMIT) beginDive();
   } else if (game.phase === 'dive') {
     const from=frameFrom;
-    const progress = limit(game.elapsed/.63,0,1);
-    game.z = game.diveFrom+(TRAY_Z-105-game.diveFrom)*progress;
+    const progress = limit(game.elapsed/DIVE_SECONDS,0,1);
+    game.z = game.diveFrom+(TRAY_Z-105-game.diveFrom)*progress*progress*(3-2*progress);
     game.x = smooth(game.x,routeX(game.target),dt,9);
     advanceFlightHeight(game,dt,true);
     resolveObstacleCrossings(from,{z:game.z,x:game.x,flightHeight:game.flightHeight},previousRouteTime,game.routeTime);
@@ -889,7 +885,8 @@ function updateView(dt) {
   view.z=smooth(view.z,game.z-248*ease,dt,dive?16:cameraResponse);
   const eyeHeight=game.flightHeight-(FLIGHT_HEIGHTS[0]-32)*ease;
   view.height=finalApproach?smooth(view.height,Math.max(32,eyeHeight),dt,6):game.flightHeight;
-  const pitchTarget=low ? -92 : home ? -62 : chase ? -34 : 0;
+  const diveBlend=dive?limit(game.elapsed/DIVE_SECONDS,0,1):1;
+  const pitchTarget=low ? -92*diveBlend*diveBlend*(3-2*diveBlend) : home ? -62 : chase ? -34 : 0;
   const bodyFeedback=mode==='body'&&['launch','approach','chase'].includes(game.phase);
   view.pitch = smooth(view.pitch,pitchTarget+(bodyFeedback?-inputLift*6:0),dt,bodyFeedback?12:5.2);
   const leanBank=game.lean*(bodyFeedback ? .075 : .042);

@@ -14,7 +14,8 @@ const FLIGHT_HEIGHTS=[65,155,215];
 const HEIGHT_TRANSITION_SECONDS=.3;
 const LANE_TRANSITION_SECONDS=.75;
 const GLIDE_START_SECONDS=1.05;
-const GLIDE_NEXT_STEP_SECONDS=.40;
+const GLIDE_NEXT_STEP_SECONDS=.51;
+const DIVE_SECONDS=1.20;
 const OBSTACLE_REACTION_SECONDS=RUNNER.reactionSeconds;
 const OBSTACLE_DEPTH=RUNNER.depth;
 const CART_TRAVERSE_DISTANCE=FLIGHT_TUNING[2].max*3.5;
@@ -47,16 +48,19 @@ function flightSpeed(g){
 }
 function approachSpeed(g){
  const distance=Math.max(0,APPROACH_LIMIT-g.z);
- const closeIn=distance<220?.7+.3*distance/220:1;
- return flightSpeed(g)*closeIn;
+ const t=limit(distance/300,0,1);
+ const blend=t*t*(3-2*t);
+ const cruise=flightSpeed(g);
+ return Math.min(82,cruise)+(cruise-Math.min(82,cruise))*blend;
 }
 function setFlightHeight(g,level){
  const next=limit(level,0,FLIGHT_HEIGHTS.length-1);
  if(next===g.heightLevel)return;
  g.heightLevel=next;
  g.heightFrom=g.flightHeight??FLIGHT_HEIGHTS[1];
- g.heightDuration=Math.max(HEIGHT_TRANSITION_SECONDS,
-  Math.abs(FLIGHT_HEIGHTS[next]-g.heightFrom)/90*HEIGHT_TRANSITION_SECONDS);
+ const descendingTime=g.phase==='approach'||g.phase==='dive' ? .72 : .50;
+ const transition=FLIGHT_HEIGHTS[next]<g.heightFrom ? descendingTime : HEIGHT_TRANSITION_SECONDS;
+ g.heightDuration=Math.max(transition,Math.abs(FLIGHT_HEIGHTS[next]-g.heightFrom)/90*transition);
  g.heightElapsed=0;
  g.heightTarget=FLIGHT_HEIGHTS[next];
 }
@@ -90,7 +94,10 @@ function applyFlapLift(g){
 function worldSpeed(g){
  if(g.phase==='approach')return approachSpeed(g);
  if(g.phase==='chase')return flightSpeed(g);
- if(g.phase==='dive')return Math.max(0,(TRAY_Z-105-(g.diveFrom||g.z))/.63);
+ if(g.phase==='dive'){
+  const t=limit(g.elapsed/DIVE_SECONDS,0,1);
+  return (TRAY_Z-105-g.diveFrom)*6*t*(1-t)/DIVE_SECONDS;
+ }
  if(g.phase==='home')return 75;
  return 0;
 }
