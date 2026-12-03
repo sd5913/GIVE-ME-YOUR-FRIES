@@ -44,6 +44,46 @@ let lastVideoTime = -1, lastPoseAt = -Infinity, lastValidAt = -Infinity;
 let trackingPaused = false, lastTick = performance.now();
 let currentLevel=1;
 let selectedLevel=1,selectionCountdown=0;
+let resultChoice='again', resultGuardUntil=0, resultNeutral=false, resultConfirmAt=null;
+let practiceSelected=false;
+
+function menuPhase(){return game.phase==='result'||game.phase==='levelSelect';}
+function resultOptions(){return $('nextLevel').hidden?['again','resultRoutes']:['nextLevel','again','resultRoutes'];}
+function highlightResult(id){
+  resultChoice=id;
+  for(const option of resultOptions())$(option).classList.toggle('menu-selected',option===id);
+}
+function moveMenu(direction){
+  if(resultConfirmAt!==null || selectionCountdown)return;
+  if(game.phase==='result'){
+    const options=resultOptions();
+    highlightResult(options[limit(options.indexOf(resultChoice)+direction,0,options.length-1)]);
+  }else{
+    const slot=limit((practiceSelected?3:selectedLevel)+direction,1,mode==='body'?3:2);
+    if(slot===3){practiceSelected=true;updateSelectedCard();}
+    else chooseLevel(slot);
+  }
+}
+function confirmMenu(now){
+  if(selectionCountdown||resultConfirmAt!==null)return;
+  if(game.phase==='result'){
+    resultConfirmAt=now+150;
+    $(resultChoice).classList.add('menu-confirm');
+    tone([[700,0,.09]]);
+  }else if(practiceSelected)startHandPractice();
+  else confirmLevelSelection();
+}
+function updateResultMenu(now){
+  if(resultConfirmAt===null||now<resultConfirmAt)return;
+  resultConfirmAt=null;
+  const id=resultChoice,level=currentLevel;
+  $(id).classList.remove('menu-confirm');
+  startLevelSelection(mode);
+  if(id==='resultRoutes')return;
+  selectedLevel=id==='nextLevel'?level+1:level;
+  updateSelectedCard();
+  confirmLevelSelection(true);
+}
 let poseSamples=0,poseFps=0,lastPoseFpsAt=performance.now();
 let gameFrames=0,gameFps=0,lastGameFpsAt=performance.now();
 let inputDebug=null,lastFlapLatencyMs=null;
@@ -143,11 +183,12 @@ function setPhase(phase) {
 }
 
 function updateSelectedCard(){
+  $('repeatPractice').classList.toggle('menu-selected',practiceSelected);
   $('levelSelect').dataset.selected=String(selectedLevel);
   for(const level of [1,2]){
     const card=$('levelCard'+level);
-    card.classList.toggle('selected',level===selectedLevel);
-    card.setAttribute('aria-pressed',String(level===selectedLevel));
+    card.classList.toggle('selected',!practiceSelected&&level===selectedLevel);
+    card.setAttribute('aria-pressed',String(!practiceSelected&&level===selectedLevel));
   }
 }
 
@@ -169,6 +210,7 @@ function captureLevelArtwork(){
 function startLevelSelection(newMode){
   mode=newMode;
   selectedLevel=currentLevel=1;
+  practiceSelected=false;
   selectionCountdown=0;
   motion=makeMotion();
   $('selectFlap').innerHTML=newMode==='body'?gestureIllustration('flap'):'';
@@ -184,12 +226,13 @@ function startLevelSelection(newMode){
 function chooseLevel(level,confirm=false){
   if(game.phase!=='levelSelect'||selectionCountdown>0||trackingPaused)return;
   selectedLevel=level===2?2:1;
+  practiceSelected=false;
   updateSelectedCard();
   if(confirm)confirmLevelSelection();
 }
 
-function confirmLevelSelection(){
-  if(game.phase!=='levelSelect'||selectionCountdown>0||trackingPaused)return;
+function confirmLevelSelection(queueWhileTrackingLost=false){
+  if(game.phase!=='levelSelect'||selectionCountdown>0||(trackingPaused&&!queueWhileTrackingLost))return;
   selectionCountdown=3;
   $('levelSelectHint').hidden=true;
   $('levelCountdown').hidden=false;
@@ -766,7 +809,15 @@ function showResult(success, reason = '') {
   setPhase('result');
   updateHUD();
   $('nextLevel').hidden=!success || currentLevel!==1;
-  $('again').focus({preventScroll:true});
+  motion=makeMotion();
+  heldKeys.clear();
+  resultNeutral=false;
+  resultGuardUntil=performance.now()+1000;
+  resultConfirmAt=null;
+  highlightResult($('nextLevel').hidden?'again':'nextLevel');
+  $('resultGesture').hidden=mode!=='body';
+  $('resultFlap').innerHTML=mode==='body'?gestureIllustration('flap'):'';
+  $(resultChoice).focus({preventScroll:true});
 }
 
 function updateFlight(dt) {
@@ -957,7 +1008,7 @@ function updateLeanControl(pose,now){
     }
   }
   const magnitude=Math.abs(degrees);
-  const selecting=game.phase==='levelSelect';
+  const selecting=menuPhase();
   const deadzone=selecting ? LEAN_CONTROL.neutralDegrees : LEAN_CONTROL.flightNeutral;
   const trigger=selecting ? LEAN_CONTROL.triggerDegrees : LEAN_CONTROL.flightTrigger;
   const target=magnitude<=deadzone?0:
@@ -986,7 +1037,7 @@ function updateLeanControl(pose,now){
     }else if(now-motion.leanCandidateAt>=(selecting?LEAN_CONTROL.confirmMs:LEAN_CONTROL.flightConfirmMs)){
       if(!selecting) motion.steerDirection=direction;
       else if(motion.selectionArmed){
-        chooseLevel(direction<0?1:2);
+        moveMenu(direction);
         motion.selectionArmed=false;
       }
     }
@@ -1007,6 +1058,17 @@ function trackMotion(pose, now) {
     motion.flapStartedAt=null;
   }
   motion.poseAt=now;
+  if(menuPhase() && (selectionCountdown||resultConfirmAt!==null))return;
+  if(game.phase==='result'&&!resultNeutral){
+    if(now<resultGuardUntil||pose.span===null)return;
+    if(Math.abs(pose.shoulderAngle-neutral.shoulderAngle)<=LEAN_CONTROL.neutralDegrees &&
+      pose.lift<=(neutral.lift??-.27)+BODY_INPUT.flapTravel)resultNeutral=true;
+    return;
+  }
+  if(menuPhase() && pose.span===null){
+    motion.raised=false;motion.flapLow=motion.flapPeak=null;motion.leanCandidate=0;
+    return;
+  }
   if(game.phase==='handPractice'){
     if(practice.state!=='WAITING_FOR_INPUT')return;
     const action=PRACTICE_STEPS[practice.index].action;
@@ -1036,8 +1098,8 @@ function trackMotion(pose, now) {
     pose.span < (game.descendInput ? 1.24 : 1.12);
   if(Math.abs(inputLift)>.2)motion.currentAction=inputLift>0?'拍翅上行':'拍翅下行';
   else motion.currentAction='停止拍翅，自然下降';
-  if(game.phase==='levelSelect'){
-    if(['launch','levelSelect'].includes(game.phase)&&pose.span>BODY_INPUT.flapSpan){
+  if(menuPhase()){
+    if(pose.span>BODY_INPUT.flapSpan){
       motion.flapPeak??=pose.lift;
       motion.flapLow??=pose.lift;
       if(!motion.raised){
@@ -1050,11 +1112,11 @@ function trackMotion(pose, now) {
         if(motion.flapPeak-pose.lift>=BODY_INPUT.flapTravel&&now-motion.lastFlapAt>=BODY_INPUT.flapCooldownMs){
           motion.raised=false;motion.flapLow=pose.lift;motion.lastFlapAt=now;
           motion.currentAction='拍翅确认';
-          confirmLevelSelection();
+          confirmMenu(now);
           if(selectionCountdown)confirmArmAction('已识别拍翅');
         }
       }
-    }
+    }else{motion.raised=false;motion.flapLow=motion.flapPeak=null;}
     return;
   }
 
@@ -1415,11 +1477,12 @@ function updatePose(now) {
     return;
   }
   lastValidAt = now;
-  if (mode==='body' && neutral && ['handPractice','levelSelect','launch','approach','dive','grab','chase'].includes(game.phase)) {
+  if (mode==='body' && neutral && ['handPractice','levelSelect','result','launch','approach','dive','grab','chase'].includes(game.phase)) {
     if (trackingPaused) {
       trackingPaused = false;
       motion = makeMotion();
       if(game.phase==='levelSelect')motion.selectionArmed=false;
+      if(game.phase==='result')resultNeutral=false;
       game.clawOpen = false;
       game.lean = 0;
       refreshCue();
@@ -1611,7 +1674,7 @@ async function openCamera() {
 
 const armMonitor=$('armMonitor'), armDiagram=$('armDiagram'), armCaption=$('armCaption');
 const armPen=armDiagram.getContext('2d');
-const armPhases=new Set(['levelSelect','launch','approach','dive','grab','chase']);
+const armPhases=new Set(['result','levelSelect','launch','approach','dive','grab','chase']);
 let lastArmFrame=null, lastArmLabel='';
 
 function confirmArmAction(label){
@@ -1683,8 +1746,10 @@ function tick(now) {
   lastTick = now;
   if (game.phase==='setup') updateCameraButtons();
   const active = ['launch','approach','dive','grab','chase','hit','home'].includes(game.phase);
-  const trackingPhase=active||game.phase==='levelSelect';
+  const trackingPhase=active||menuPhase();
   trackingPaused = mode==='body' && trackingPhase && !['home','hit'].includes(game.phase) && now-lastValidAt>TRACKING_GRACE;
+  if(mode==='body'&&menuPhase()&&latestPose?.span==null)trackingPaused=true;
+  if(game.phase==='result')updateResultMenu(now);
   const elbowsMissing=mode==='body' && ['launch','chase'].includes(game.phase) &&
     latestPose && latestPose.span===null;
   $('wingPrompt').hidden=true;
@@ -1695,7 +1760,8 @@ function tick(now) {
   if(game.phase==='levelSelect'){
     $('selectFlap').hidden=mode!=='body'||Boolean(selectionCountdown)||trackingPaused;
     $('levelSelectHint').textContent=trackingPaused?tr('追踪暂停，请回到镜头前继续')
-      :selectionCountdown?tr('保持姿势，倒计时中'):mode==='keyboard'?tr('左右方向键切换 · 空格确认'):tr('侧倾选关 · 拍一下翅膀确认');
+      :selectionCountdown?tr('保持姿势，倒计时中'):mode==='keyboard'?tr('左右方向键切换 · 空格确认'):
+      practiceSelected?tr('拍翅确认重练动作'):tr('侧倾选关或重练 · 拍一下翅膀确认');
     $('levelSelectHint').hidden=Boolean(selectionCountdown)&&!trackingPaused;
     $('levelCountdown').hidden=!selectionCountdown;
     updateLevelSelection(dt);
@@ -1762,12 +1828,16 @@ $('lessonRetry').hidden=true;
 $('lessonSkip').textContent=tr('隐藏指引');
 $('lessonSkip').onclick=()=>{bodyLesson=null;showBodyLesson();};
 $('keyboardStart').onclick = () => {startAudio();startLevelSelection('keyboard');};
-$('repeatPractice').onclick=startHandPractice;
+$('repeatPractice').onclick=()=>{if(!selectionCountdown)startHandPractice();};
 $('skipPractice').onclick=()=>{closeCamera();returnToSetup();};
 $('levelCard1').onclick=()=>chooseLevel(1,true);
 $('levelCard2').onclick=()=>chooseLevel(2,true);
-$('again').onclick = () => beginRound(mode,true);
-$('nextLevel').onclick=()=>{currentLevel=2;beginRound(mode,true);};
+for(const id of ['again','nextLevel','resultRoutes']){
+  $(id).onclick=()=>{
+    if(game.phase!=='result'||!resultOptions().includes(id)||resultConfirmAt!==null)return;
+    highlightResult(id);confirmMenu(performance.now());
+  };
+}
 $('back').onclick = returnToSetup;
 $('settings').onclick = returnToSetup;
 $('sound').onclick = () => {
@@ -1790,6 +1860,14 @@ document.addEventListener('fullscreenchange',() => {
 window.addEventListener('keydown',event => {
   const {code} = event;
   if(event.ctrlKey||event.metaKey||event.altKey)return;
+  if(game.phase==='result'&&mode==='keyboard'&&['ArrowLeft','KeyA','ArrowRight','KeyD','Space'].includes(code)){
+    event.preventDefault();
+    if(!event.repeat){
+      if(code==='Space')confirmMenu(performance.now());
+      else moveMenu(['ArrowLeft','KeyA'].includes(code)?-1:1);
+    }
+    return;
+  }
   if(game.phase==='levelSelect'&&mode==='keyboard'){
     if(['ArrowLeft','KeyA'].includes(code)||['ArrowRight','KeyD'].includes(code)){
       event.preventDefault();

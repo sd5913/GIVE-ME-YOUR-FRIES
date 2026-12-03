@@ -444,6 +444,17 @@ html[lang=en] .cue p {white-space:normal;font-size:clamp(24px,3.6vw,46px)}
 #levelSelectHint {font-size:clamp(18px,3.3vmin,32px);color:#fff1cf;font-weight:900}
 #selectFlap {width:clamp(56px,10vmin,96px);--guide-outline:#ffdb8b;flex:none}
 #selectFlap svg {display:block;width:100%}
+#result .start-buttons button{background:#fff3d6;color:#193748;border:2px solid #193748;transition:transform .15s,background-color .15s}
+#result .start-buttons .menu-selected,#repeatPractice.menu-selected{background:#ffce58;color:#193748;outline:3px solid #193748}
+#result .menu-confirm{transform:scale(.92)}
+#resultGesture{display:flex;align-items:center;justify-content:center;gap:.6em;margin-top:.5em;font-weight:750}
+#resultFlap{width:clamp(40px,7vh,70px);--guide-outline:#193748}
+#resultFlap svg{display:block;width:100%}
+#stage[data-phase=result] #armMonitor{bottom:2%}
+@media(prefers-reduced-motion:no-preference){
+ #resultFlap .guide-sleeve.left{animation:guide-flap .62s ease-in-out infinite alternate}
+ #resultFlap .guide-sleeve.right{animation:guide-flap-right .62s ease-in-out infinite alternate}
+}
 @media(prefers-reduced-motion:no-preference){
   #selectFlap .guide-sleeve.left {animation:guide-flap .62s ease-in-out infinite alternate}
   #selectFlap .guide-sleeve.right {animation:guide-flap-right .62s ease-in-out infinite alternate}

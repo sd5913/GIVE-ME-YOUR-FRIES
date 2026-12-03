@@ -1,5 +1,7 @@
 'use strict';
 const english = {
+  "拍翅确认重练动作":"Flap to practice the moves again",
+  "侧倾选关或重练 · 拍一下翅膀确认":"Lean to choose a level or practice · Flap once to confirm",
   "返回模式选择":"Back to control modes","拍动双臂":"Flap your arms!","下一步":"Up next","跟着示范完成动作":"Copy the movement to continue.",
   "先站直，再向左侧倾并保持片刻":"Stand upright, then lean left and hold briefly.",
   "先站直，再向右侧倾并保持片刻":"Stand upright, then lean right and hold briefly.",

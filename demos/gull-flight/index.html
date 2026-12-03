@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GIVE ME YOUR FRIES! · 海鸥俯冲</title>
-<link rel="stylesheet" href="flight.css?v=38">
+<link rel="stylesheet" href="flight.css?v=40">
 <link rel="stylesheet" href="pier-menu.css?v=37">
 </head>
 <body>
@@ -221,8 +221,10 @@
     <div class="start-buttons">
       <button id="nextLevel" type="button" class="primary" hidden>Level 02 →</button>
       <button id="again" type="button" class="primary">再飞一趟</button>
+      <button id="resultRoutes" type="button" class="secondary"><span lang="en">Level select</span><span lang="zh">返回选关</span></button>
       <button id="back" type="button" class="secondary">返回设置</button>
     </div>
+    <div id="resultGesture" hidden><span id="resultFlap" aria-hidden="true"></span><span lang="en">Lean to choose · Flap once to confirm</span><span lang="zh">左右倾斜选择 · 扇翅确认</span></div>
   </section>
 <aside id="bodyLesson" hidden aria-label="体感动作练习">
   <small id="lessonProgress" hidden></small>
@@ -234,12 +236,12 @@
 </aside>
 </main>
 
-<script src="language.js?v=38"></script>
+<script src="language.js?v=40"></script>
 <script src="scene.js?v=runner04"></script>
 <script src="levels.js?v=runner04"></script>
 <script src="obstacles.js?v=swoop1"></script>
 <script src="guide.js?v=35"></script>
-<script src="flight.js?v=swoop1"></script>
+<script src="flight.js?v=40"></script>
 <script src="pier-menu.js"></script>
 <script src="harbor.js?v=glide2"></script>
 </body>
