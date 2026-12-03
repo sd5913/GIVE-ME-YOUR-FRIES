@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GIVE ME YOUR FRIES! · 海鸥俯冲</title>
 <link rel="stylesheet" href="flight.css?v=35">
+<link rel="stylesheet" href="pier-menu.css">
 </head>
 <body>
 <main id="stage" data-phase="welcome" aria-label="海鸥俯冲">
@@ -38,21 +39,35 @@
   </defs></svg>
   <section id="welcome" aria-labelledby="welcomeTitle">
     <button id="pokeGull" class="mascot-button" type="button" aria-label="逗逗海鸥">
-      <svg viewBox="0 0 238 154" aria-hidden="true">
-        <use href="#snackGull"/>
-      </svg>
+      <img src="assets/body-control.svg" alt="">
     </button>
     <h1 id="welcomeTitle"><span>交出你的</span><em>薯条！</em></h1>
     <p id="gullQuip" aria-live="polite">看什么看？我只拿一根。</p>
     <button id="enterPier" class="primary" type="button">开偷！</button>
+    <nav><button id="routeEntry" class="menu-btn"><span lang="en">Select Level</span><span lang="zh">选择关卡</span></button> <button id="howEntry" class="menu-btn"><span lang="en">How to Play</span><span lang="zh">玩法说明</span></button> <button id="setupEntry" class="menu-btn"><span lang="en">Settings</span><span lang="zh">设置</span></button></nav>
   </section>
-  <section id="setup" class="sheet" hidden aria-labelledby="title">
+  <dialog id="pierHelp"><h2><span lang="en">How to play</span><span lang="zh">玩法说明</span></h2>
+    <p lang="en">Flap twice to take off. Lean toward the visitor, tuck your elbows to dive, then open and close one hand to grab a fry. Spread both arms to escape and fly back to the nest.</p>
+    <p lang="zh">拍翅两次起飞，侧倾对准游客，收肘俯冲。一只手张开再握拳抓一根薯条，展开双臂逃跑，把薯条带回巢穴。</p>
+    <p>W / Space · ↑　 A / D · ↔　 S · ↓　 E · 🍟</p><form method="dialog"><button class="menu-btn">OK</button></form>
+  </dialog>
+  <section id="setup" class="sheet" hidden aria-label="Flight controls">
+    <header class="menu-brand">GIVE ME YOUR <em>FRIES!</em></header>
+    <div class="mode-page">
+      <h2><span lang="en">Choose your way to fly</span><span lang="zh">选择你的飞行方式</span></h2>
+      <div class="mode-options">
+        <button id="pickCamera"><img src="assets/body-control.svg" alt=""><strong><span lang="en">Body control</span><span lang="zh">全身体感</span></strong><span><span lang="en">Play with camera ▶</span><span lang="zh">使用摄像头 ▶</span></span></button>
+        <button id="pickKeys"><img src="assets/key-control.svg" alt=""><strong><span lang="en">Keyboard</span><span lang="zh">键盘控制</span></strong><span><span lang="en">Play with keys ▶</span><span lang="zh">使用键盘 ▶</span></span></button>
+      </div>
+    </div>
+    <div class="method-art"><h2 id="methodName"></h2><img id="methodGull" alt=""></div>
+    <footer class="setup-nav"><button id="menuBack" class="menu-btn"><span lang="en">← Back</span><span lang="zh">← 返回</span></button></footer>
     <div class="setup-copy">
       <h2 id="title">起飞准备</h2>
       <label class="language-choice">语言 / Language <select id="language"><option value="zh-CN">中文</option><option value="en" lang="en">English</option></select></label>
       <button id="bodyStart" type="button" class="primary" disabled hidden>开始体感</button>
       <button id="keyboardStart" type="button" class="secondary">用键盘出发 →</button>
-      <details><summary>键盘操作</summary><p class="keys"><kbd>W</kbd> / <kbd>空格</kbd> 拍翅　<kbd>A</kbd> / <kbd>D</kbd> 转向　<kbd>E</kbd> 抓取</p></details>
+      <div class="key-guide"><kbd>W / Space</kbd><span lang="en">Flap twice to launch. Flap again to climb or escape.</span><span lang="zh">拍两次起飞，再拍可升高或逃跑。</span><kbd>A / D</kbd><span lang="en">Steer left or right.</span><span lang="zh">向左或向右转向。</span><kbd>S / ↓</kbd><span lang="en">Descend.</span><span lang="zh">下降。</span><kbd>E</kbd><span lang="en">Grab one fry.</span><span lang="zh">抓一根薯条。</span></div>
     </div>
     <div class="camera-panel">
       <div id="preview" class="preview">
@@ -72,6 +87,7 @@
   </section>
 
   <section id="calibrationScreen" class="calibration-screen" hidden aria-live="polite">
+    <img class="cal-gull" src="assets/body-control.svg" alt="">
     <canvas id="calibrationCanvas" width="640" height="360" aria-label="上半身姿态校准镜像"></canvas>
     <div class="calibration-instructions">
       <h2>记录你的起始姿势</h2>
@@ -142,6 +158,7 @@
     </article>
   </section>
   <section id="levelSelect" class="level-select" hidden aria-labelledby="levelSelectTitle">
+    <button class="menu-btn" id="routeBack"><span lang="en">← Controls</span><span lang="zh">← 选择操作方式</span></button>
     <p class="level-kicker">GULL FLIGHT · SELECT A ROUTE</p>
     <h2 id="levelSelectTitle">选择关卡</h2>
     <div class="level-cards">
@@ -222,6 +239,7 @@
 <script src="levels.js?v=35"></script>
 <script src="obstacles.js?v=35"></script>
 <script src="guide.js?v=35"></script>
-<script src="flight.js?v=35"></script>
+<script src="flight.js?v=36"></script>
+<script src="pier-menu.js"></script>
 </body>
 </html>

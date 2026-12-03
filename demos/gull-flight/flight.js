@@ -117,6 +117,7 @@ function setPhase(phase) {
   game.phase = phase;
   game.elapsed = 0;
   stage.dataset.phase = phase;
+  if(phase==='setup') stage.dataset.method='choose';
   $('welcome').hidden = phase !== 'welcome';
   $('setup').hidden = phase !== 'setup';
   $('calibrationScreen').hidden=phase!=='calibrating';

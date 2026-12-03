@@ -1,0 +1,66 @@
+:root {--pier-ink:#0b3649;--pier-paper:#fff2dc;--pier-gold:#ffbe22}
+html:lang(en) span[lang=zh],html:lang(zh) span[lang=en]{display:none}
+#stage[data-phase=welcome] .shade {background:url(assets/pier-title.jpg) center/100% 100%}
+#stage[data-phase=setup] .shade {background:url(assets/pier-menu.jpg) center/cover}
+#stage[data-phase=welcome],#stage[data-phase=setup]{height:100dvh;padding:0;align-content:center}
+#welcome {position:absolute;inset:0;display:block}
+#welcome::before,#welcomeTitle{display:none}
+#welcome #pokeGull{position:absolute;inset:8% 35% auto;width:30%;height:24%;opacity:0}
+#welcome #gullQuip,#welcome #enterPier,#welcome nav{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#welcome #gullQuip,.menu-btn,#stage:is([data-phase=welcome],[data-phase=setup],[data-phase=levelSelect]) .tools button {background:var(--pier-paper);color:var(--pier-ink);border:2px solid var(--pier-ink);border-radius:99px;text-shadow:none;padding:.45em 1.2em;box-shadow:0 3px var(--pier-ink);font-weight:800}
+#welcome #gullQuip{top:58%;font-size:clamp(15px,2.6vh,30px)}
+#welcome #enterPier{top:66%;width:34%;height:13%;border-radius:100px;background:var(--pier-gold);color:var(--pier-ink);border:4px solid var(--pier-ink);box-shadow:0 6px var(--pier-ink);font:bold italic clamp(24px,5vh,60px) system-ui}
+#welcome nav{top:86%;display:flex;gap:2vw}
+.menu-btn{font-size:clamp(14px,2vh,25px)}
+#stage:is([data-phase=setup],[data-phase=levelSelect]) #welcomeLanguage{display:inline-block}
+#stage:is([data-phase=welcome],[data-phase=setup],[data-phase=levelSelect]) #welcomeLanguage{position:absolute;left:3vw}
+#stage[data-phase=setup] .wordmark{visibility:hidden}
+#setup.sheet{position:relative;width:min(83vw,1450px);height:71vh;margin:4vh auto 0;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:4vh 4vw;gap:2vw;background:var(--pier-paper);color:var(--pier-ink);border:4px solid var(--pier-ink);border-radius:4vw;box-shadow:0 6px #10384942}
+.menu-brand{position:absolute;bottom:98%;width:100%;text-align:center;color:white;font:bold italic clamp(26px,5vh,66px) system-ui;text-shadow:2px 3px var(--pier-ink),-2px -2px var(--pier-ink)}
+.menu-brand em{color:#ffbc18}
+.mode-page{grid-column:1/-1;text-align:center}
+.mode-page h2,.method-art h2{font:bold italic clamp(22px,4.8vh,60px) system-ui;margin:0 0 2vh}
+.mode-options{display:flex;gap:2vw}
+.mode-options button,.method-art{flex:1;min-width:0;border:0;border-radius:3vw;background:radial-gradient(circle,#ffdb95,#ffecd1);padding:2vh 2vw;color:var(--pier-ink);text-align:center}
+.mode-options img,.method-art img{width:100%;height:29vh;object-fit:contain}
+.mode-options strong,.mode-options button>span{display:block;border-radius:99px;padding:.45em;background:var(--pier-ink);color:white;font-size:clamp(16px,3.2vh,40px)}
+.mode-options button>span{background:var(--pier-gold);color:var(--pier-ink);font-weight:800;margin-top:1.5vh}
+.setup-nav{position:absolute;top:103%;width:100%;text-align:center}
+[data-method=choose] #setup :is(.setup-copy,.camera-panel,.method-art),[data-method=camera] #setup :is(.setup-copy,.mode-page),[data-method=keys] #setup :is(.camera-panel,.mode-page),#setup .language-choice{display:none}
+#setup .preview{max-height:24vh}
+#setup .camera-panel{max-height:62vh;overflow:auto}
+#setup .setup-copy{display:flex;flex-direction:column;gap:2vh}
+#setup .setup-copy #title{display:none}
+#setup .setup-copy details{order:-1;font-size:clamp(18px,3vh,38px)}
+#setup .keys{font-size:clamp(16px,2.5vh,32px);color:var(--pier-ink)}
+#keyboardStart,#cameraButton{background:var(--pier-gold);color:var(--pier-ink);border-radius:50px}
+#levelSelect{isolation:isolate;background:#569eb9}
+#levelSelect::before{content:"";position:absolute;inset:-12px;z-index:-1;background:linear-gradient(#13395570,#23365488),url(assets/pier-menu.jpg) center/cover;filter:blur(7px)}
+#levelSelect[data-selected="2"]::before{background-image:linear-gradient(#28375a80,#58364080),url(assets/dusk-pier.jpg)}
+#levelSelect .level-card{background:var(--pier-paper);color:var(--pier-ink);border-radius:3vw;text-align:center}
+#levelSelect .level-card.selected{border:5px solid var(--pier-gold)}
+#levelSelect .card-copy b,#levelSelect .card-copy small{color:var(--pier-ink)}
+#levelSelect .card-art-two{background:url(assets/dusk-pier.jpg) center/cover}
+#levelSelect .card-art-two>*{visibility:hidden}
+#welcome #pokeGull{opacity:1;inset:6% auto auto 50%;transform:translateX(-50%);width:33%;height:26%;background:radial-gradient(ellipse,#ffcf65 40%,#ffecc1 68%,transparent 70%);border:0;box-shadow:none}
+#pokeGull img,.cal-gull{width:100%;height:100%;object-fit:contain}
+#stage[data-phase=welcome] .shade{background-image:url(assets/pier-menu.jpg)}
+#welcome #welcomeTitle{display:block;position:absolute;top:32%;width:100%;line-height:1;font-size:clamp(38px,10vh,110px);color:white}
+#welcome #welcomeTitle span{font-size:.55em}
+.key-guide{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1.5vh 1vw;font-size:clamp(15px,2.5vh,28px)}
+.key-guide kbd{padding:.35em;background:#183e4f;color:white;text-align:center;font-weight:bold}
+.rating{color:#a56604;letter-spacing:.15em}
+#routeBack{position:absolute;bottom:3vh;left:3vw;z-index:4}
+#calibrationScreen{inset:13% 8% 9%;background:var(--pier-paper);border:4px solid var(--pier-ink);border-radius:4vw;grid-template-columns:1fr 1fr;grid-template-rows:55% 45%;padding:3vh 3vw}
+#calibrationScreen::after{display:none}
+.cal-gull{grid-row:1/3;padding:2vw}
+#calibrationCanvas{position:static;object-fit:contain;background:var(--pier-ink);border-radius:2vw}
+.calibration-instructions{width:100%;padding:1.6vh;background:transparent;color:var(--pier-ink);border:0;box-shadow:none}
+.calibration-instructions h2{font-size:3.8vh}
+.calibration-instructions :is(p,span){color:var(--pier-ink);font-size:2.4vh}
+#pierHelp{width:min(38em,85vw);border:3px solid var(--pier-ink);border-radius:2em;background:var(--pier-paper);color:var(--pier-ink);padding:2em}
+#pierHelp p{margin:1em 0;font-size:1.2em;line-height:1.5}
+#pierHelp::backdrop{background:#15384aba}
+html:lang(zh) #pierHelp [lang=en],html:lang(en) #pierHelp [lang=zh]{display:none}
+#welcome #welcomeTitle{top:32%;height:25%;background:url(assets/pier-title.jpg) center 42.667% / 100vw 100dvh no-repeat}
+#welcomeTitle :is(span,em){opacity:0}
