@@ -259,19 +259,33 @@ function paintFries(x,y,s,count = 5, highlighted = false) {
   paint.restore();
 }
 
-function drawTarget(game, project, now) {
+function standInReach(game){return TRAY_Z-game.z<=FOLD_DIVE_RANGE;}
+function sightingText(game){return tr(game.target<0?'左侧游客拿着薯条':'右侧游客拿着薯条');}
+
+function drawTarget(game, project, now, index=game.npcIndex, active=true) {
   if (!['setup','launch','approach','dive','grab','hit','chase'].includes(game.phase)) return;
-  const [x,y,s] = project(routeX(game.target),22,TRAY_Z);
-  const ready = (game.phase==='approach' &&
-    (mode==='keyboard'&&game.ready&&isLinedUp(game)||game.grabReady)) ||
-    game.phase==='dive'||game.phase==='grab';
+  const npc=game.npcs?.[index];
+  const lane=npc?.lane??game.target;
+  const [x,y,s] = project(routeX(lane),22,npc?.z??TRAY_Z);
+  const ready = active && ((game.phase==='approach' && standInReach(game)) ||
+    game.phase==='dive'||game.phase==='grab');
   const progress = 1-limit((game.clawSnap || 0)/.28,0,1);
   const bounce = ready && !reducedGrabMotion.matches ? .22*Math.sin(progress*Math.PI*2)*(1-progress) : 0;
-  const taken = game.phase==='hit' ? game.dropped : game.carry;
-  const side = -game.target;
+  const side = -lane;
   const size = s*.82;
-  paintFries(x-side*25*size*bounce,y+5*size*bounce,size*(1+bounce),(game.npcs?.[game.npcIndex]?.stock ?? 3),ready);
-  if (game.phase === 'approach' && !isLinedUp(game)) {
+  const since=game.routeTime-game.cartonLitAt;
+  if(ready && game.cartonLitAt!=null && since>=0 && since<.65 && !reducedGrabMotion.matches){
+    paint.save();
+    paint.translate(x,y);paint.scale(size,size);
+    paint.globalAlpha*=1-since/.65;
+    for(const angle of [-2.7,-2.1,-1.1,-.55]){
+      const dx=Math.cos(angle),dy=Math.sin(angle),r=38+since*14;
+      line([[dx*r,-12+dy*r],[dx*(r+9),-12+dy*(r+9)]],'#fff1aa',3);
+    }
+    paint.restore();
+  }
+  paintFries(x-side*25*size*bounce,y+5*size*bounce,size*(1+bounce),(npc?.stock ?? 3),ready);
+  if (ready && game.phase === 'approach' && !isLinedUp(game)) {
     paintArrow(x,y-Math.max(57,69*s),Math.sign(routeX(game.target)-game.x),1,'#ffe193');
   }
 }
@@ -429,24 +443,28 @@ function paintArrow(x,y,side,s,color) {
   paint.restore();
 }
 
-function drawOwner(game,project,now) {
+function drawOwner(game,project,now,index=game.npcIndex,alpha=1) {
   if (!['setup','launch','approach','dive','grab','hit','chase'].includes(game.phase)) return;
-  if (game.phase==='chase' && game.elapsed>.8) return;
-  const [fx,fy,scale] = project(routeX(game.target),22,TRAY_Z);
-  const side = -game.target;
+  const npc=game.npcs?.[index];
+  const active=index===game.npcIndex;
+  const leaving=active && game.phase==='chase' && !npc?.skipped;
+  if(leaving && game.elapsed>.8)return;
+  const lane=npc?.lane??game.target;
+  const [fx,fy,scale] = project(routeX(lane),22,npc?.z??TRAY_Z);
+  const side = -lane;
   const s = scale*1.03;
   const x = fx+side*18*s;
   const y = fy+26*s;
   const charge = game.attack ? limit(game.attack.elapsed/(game.attack.duration ?? ATTACK_NOTICE+ATTACK_CHARGE),0,1) : 0;
-  const anger = game.npcs?.[game.npcIndex]?.stolen ? Math.max(.23,charge,(game.wanted||0)*.1) : game.phase==='hit' ? 1 : 0;
+  const anger = !active?0:npc?.stolen ? Math.max(.23,charge,(game.wanted||0)*.1) : game.phase==='hit' ? 1 : 0;
   paint.save();
-  if (game.phase==='chase') paint.globalAlpha = Math.max(0,1-game.elapsed/.8);
-  const recoil = !reducedGrabMotion.matches && game.carry ? Math.sin(Math.PI*limit(game.clawSnap/.28,0,1)) : 0;
+  paint.globalAlpha *= alpha*(leaving?Math.max(0,1-game.elapsed/.8):1);
+  const recoil = active && !reducedGrabMotion.matches && game.carry ? Math.sin(Math.PI*limit(game.clawSnap/.28,0,1)) : 0;
   paint.translate(side*recoil*s*.9,-recoil*s*.6);
   paint.save();
-  drawVisitor(x,y,s,anger,side,game.npcs?.[game.npcIndex]?.stolen===1,recoil,game.npcIndex||0,true);
+  drawVisitor(x,y,s,anger,side,npc?.stolen===1,recoil,index||0,true);
   paint.restore();
-  drawTarget(game,project,now);
+  drawTarget(game,project,now,index,active);
   paint.translate(x,y);
   paint.scale(side*s,s);
   paint.fillStyle='#ffd1a3';
@@ -755,7 +773,12 @@ function drawFlight(game, view, now) {
     line([[9,-3],[11,-3]],ink,.7);line([[9,1],[11,1]],ink,.7);
     paint.restore();
   }]);
-  queue.push([TRAY_Z,()=>drawOwner(game,project,now)]);
+  if(TRAY_Z-view.z>44)queue.push([TRAY_Z,()=>drawOwner(game,project,now)]);
+  for(let i=(game.npcIndex??0)+1;i<(game.npcs?.length??0);i++){
+    const z=game.npcs[i].z, distance=z-view.z;
+    if(distance>1800)break;
+    if(distance>44)queue.push([z,()=>drawOwner(game,project,now,i,limit((1800-distance)/300,0,1))]);
+  }
   queue.sort((a,b)=>b[0]-a[0]);
   for(const [,draw] of queue)draw();
   paint.restore();

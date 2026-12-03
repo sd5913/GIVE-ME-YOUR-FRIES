@@ -1,5 +1,10 @@
 'use strict';
 const english = {
+  "另一侧按空格飞过":"Space in the opposite lane to pass",
+  "先站直，再轻轻下蹲。":"Stand tall, then squat slightly.",
+  "左侧游客拿着薯条":"Fries on the left!","右侧游客拿着薯条":"Fries on the right!",
+  "留意游客手里的薯条盒":"Watch the visitor’s fry carton.",
+  "对准抢取 · 在另一侧拍翅飞过":"Line up to raid · Flap in the opposite lane to pass",
   "下蹲下降":"Squat to descend","站直放低双肘":"Stand upright and lower your elbows","向下拍动确认":"Flap down to confirm","展开双肘，上下拍一次":"Spread your elbows and flap once",
   "拍翅确认重练动作":"Flap to practice the moves again",
   "侧倾选关或重练 · 拍一下翅膀确认":"Lean to choose a level or practice · Flap once to confirm",

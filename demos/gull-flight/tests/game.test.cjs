@@ -255,6 +255,8 @@ run("frames(2);leanTest(-22);frames(22)");
 assert.equal(run('practice.index'),2);
 run("leanTest(22);frames(20)");
 assert.equal(run('practice.index'),3);
+run("frames(2);trackMotion({...restPose,shoulderY:.40},pt+10);frames(22)");
+assert.equal(run('practice.index'),4);
 run("const exercise=(shape,arms)=>{for(let i=0;i<3;i++){poseFrameTest();updateGrabHands(arms.map(arm=>({arm,wrist:{x:arm===15?.42:.58,y:.5},inFront:true,shape})),pt,.2,1)}};exercise('Closed_Fist',[15]);exercise('Open_Palm',[15]);exercise('Closed_Fist',[15]);exercise('Closed_Fist',[15]);frames(30)");
 assert.equal(run('practice.count'),1);
 run("exercise('Open_Palm',[15,16]);exercise('Closed_Fist',[15,16]);latestPose=null;updatePractice(pt+1000);pt+=30000;updatePractice(pt)");
@@ -576,3 +578,15 @@ assert.equal(run('game.carry'),2);
 run("quickHand('Open_Palm',800);quickHand('Open_Palm',860);quickHand(null,1000);quickHand(null,1200);quickHand('Closed_Fist',1260);quickHand('Closed_Fist',1320)");
 assert.equal(run('game.carry'),2);
 console.log('PASS: fast repeated grips survive a half-closed frame, expire on prolonged uncertainty, and ignore a held fist.');
+
+for(const input of ['body','keyboard']){
+  run(`currentLevel=2;beginRound('${input}',true);trackingPaused=false;setPhase('approach');game.obstacles=[];game.z=TRAY_Z-FOLD_DIVE_RANGE-1`);
+  assert.equal(run('guideCandidate(game,null)'),'spot');
+  run('game.z+=2;game.laneTarget=-game.target;game.x=routeX(game.laneTarget)');
+  assert.equal(run('guideCandidate(game,null)'),'lean');
+  run('flap()');
+  assert.equal(run('game.phase'),'chase');
+  assert.equal(run('game.npcs[0].skipped'),true);
+  assert.equal(run('game.carry'),0);
+}
+console.log('PASS: far sighting precedes action cues; either control mode can pass a stand without stealing.');
