@@ -421,7 +421,7 @@ for(const guided of [false,true]){
       const o=upcomingObstacle(game);
       heldKeys.clear();
       if(!o&&landingApproach(game))heldKeys.add(nestX(game)<0?'KeyA':'KeyD');
-      if(o?.kind==='sign')heldKeys.add(o.lane<0?'KeyD':'KeyA');
+      if(o&&OBSTACLE_TYPES[o.kind].action==='lean')heldKeys.add(o.lane<0?'KeyD':'KeyA');
       if(o?.kind==='crates' && game.heightLevel<2)flap();
     }`);
     if(guided)steerForTicket();
@@ -590,3 +590,12 @@ for(const input of ['body','keyboard']){
   assert.equal(run('game.carry'),0);
 }
 console.log('PASS: far sighting precedes action cues; either control mode can pass a stand without stealing.');
+
+for(const kind of ['deckBox','flowers','pottedCrate']){
+  assert(run(`LEVELS[2].obstacles.some(o=>o.kind==='${kind}')`));
+  for(const [lane,height,hit] of [[1,65,true],[-1,65,false],[1,155,false]]){
+    assert.equal(run(`sweptObstacleCollision({kind:'${kind}',lane:1,z:600},{routeTime:0},
+      {z:490,x:routeX(${lane}),flightHeight:${height}},{z:690,x:routeX(${lane}),flightHeight:${height}},0,.6)`),hit);
+  }
+}
+console.log('PASS: deck props intercept low flight; changing lanes or climbing clears them.');

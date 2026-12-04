@@ -33,8 +33,8 @@ async function loadFlagParts(file,banner){
 const boatNames=['boat_sail_coral','boat_motor_yellow','boat_cabin_blue','boat_sail_striped'];
 const propNames=['lifebuoy_hanging','lifebuoy_flat','plant_white_pot','plant_on_crate','planter_yellow_flowers','crate_fish_wood','crate_plain_wood'];
 const harborReady=Promise.all([
-  ...[...boatNames,...propNames,'lamp_post_refined'].map(async name=>{
-    harborSprites[name]=await loadHarborImage(harborRoot+name+(name==='lamp_post_refined'?'.svg':'.png'));
+  ...[...boatNames,...propNames,'nest-back','nest-front','landing-fries','landing-empty','fry-ticket','lamp_post_refined'].map(async name=>{
+    harborSprites[name]=await loadHarborImage(harborRoot+name+((name.startsWith('nest-')||name==='lamp_post_refined')?'.svg':'.png'));
   }),
   loadFlagParts('lamp_banner_refined',true).then(parts=>harborSprites.banner=Object.fromEntries(parts.map(p=>[p.id,p.image]))),
   loadFlagParts('bunting_flags_refined',false).then(parts=>harborSprites.flags=parts)
@@ -43,20 +43,35 @@ const lampDepths=[410,1130,1980,2820,3770,4630,5520,6450,7380];
 const lampX=-234, lampUnit=.213;
 const renderLimit=3600;
 function visibleHarborPoint(view,z){return z>view.z+45 && z<view.z+renderLimit;}
+// Project a footprint on the same plank as its owner; the near edge grows with camera height.
+function deckShadow(project,x,z,rx,rz,strength){
+  const [cx,cy]=project(x,0,z);
+  const [right]=project(x+rx,0,z);
+  const [,near]=project(x,0,z-rz);
+  const [,far]=project(x,0,z+rz);
+  const ry=Math.max(.25,(near-far)/2);
+  paint.save();paint.translate(cx,cy);paint.scale(Math.max(.25,right-cx),ry);
+  const fade=paint.createRadialGradient(0,0,0,0,0,1);
+  fade.addColorStop(0,'rgba(55,38,46,'+strength+')');
+  fade.addColorStop(.62,'rgba(55,38,46,'+strength*.72+')');
+  fade.addColorStop(1,'rgba(55,38,46,0)');
+  oval(0,0,1,1,fade);paint.restore();
+}
 function groundedProp(project,x,z,width,name){
   const img=harborSprites[name];if(!img)return;
-  const [sx,sy,s]=project(x,0,z),w=width*s,h=w*img.height/img.width;
+  const [sx,sy,s]=project(x,0,z);
+  const w=width*s,h=w*img.naturalHeight/img.naturalWidth;
   if(sx+w<0||sx-w>W||sy-h>H||sy<0)return;
-  oval(sx+w*.08,sy,w*.40,w*.062,'#67577324');
-  oval(sx,sy,w*.27,w*.034,'#54485220');
+  deckShadow(project,x+width*.07,z+width*.07,width*.55,width*.23,.23);
+  deckShadow(project,x,z,width*.44,width*.11,.38);
   paint.drawImage(img,sx-w/2,sy-h*.977,w,h);
 }
 function drawHarborLamp(project,z,time,index){
   const img=harborSprites.lamp_post_refined;if(!img)return;
   const [x,y,s]=project(lampX,0,z),u=s*lampUnit;
-  if(x+90*u<0||x-400*u>W||y-1000*u>H)return;
+  if(x+400*u<0||x-90*u>W||y-1000*u>H)return;
   oval(x-18*u,y,52*u,11*u,'#67577330');
-  paint.save();paint.translate(x,y);paint.scale(-u,u);paint.translate(-86,-1000);
+  paint.save();paint.translate(x,y);paint.scale(u,u);paint.translate(-86,-1000);
   paint.drawImage(img,0,0,480,1020);
   const banner=harborSprites.banner;
   if(banner){
@@ -78,7 +93,7 @@ function queueBunting(queue,project,view,a,b,time){
   // The fixed rod tip is offset in billboard space, exactly as the lamp is drawn.
   function point(t){
     const z=a+t*(b-a),[x,y,s]=project(lampX,height-38*4*t*(1-t),z);
-    return [x-(109-22+165-86)*lampUnit*s,y,s];
+    return [x+(109-22+165-86)*lampUnit*s,y,s];
   }
   const clip=(view.z+45-a)/(b-a);
   for(let i=0;i<20;i++){
@@ -103,12 +118,8 @@ function queueBunting(queue,project,view,a,b,time){
     }]);
   });
 }
-const planters=[
-  [446,-197,37,'plant_on_crate'],[605,207,55,'planter_yellow_flowers'],
-  [1250,-208,35,'crate_fish_wood'],[1750,211,36,'lifebuoy_flat'],
-  [2035,-205,30,'plant_white_pot'],[2590,206,50,'planter_yellow_flowers'],
-  [2910,-203,35,'crate_plain_wood']
-];
+// Bulky pots, boxes and flowers now live in the authored obstacle lanes.
+const planters=[[1750,211,36,'lifebuoy_flat']];
 function queueHarbor(queue,project,view,time){
   let previous=null;
   lampDepths.forEach((z,i)=>{
@@ -128,15 +139,35 @@ function hangingRing(x,y,s,time){
   const height=36*s,width=height*img.width/img.height;
   paint.drawImage(img,-width*.50,-height*.009,width,height);paint.restore();
 }
+const seaHeight=-33;
+function drawWaterSurface(project,view,time){
+  const first=Math.floor((view.z+45)/110);
+  for(let row=first;row<first+34;row++){
+    for(let band=0;band<8;band++){
+      const seed=row*53+band*97;
+      const z=row*110+38*Math.sin(seed);
+      if(!visibleHarborPoint(view,z))continue;
+      const side=band%2?1:-1;
+      const wx=side*(280+Math.floor(band/2)*360+110*Math.sin(seed*.7));
+      const [x,y,s]=project(wx+6*Math.sin(time*.6+seed),seaHeight,z);
+      if(x< -50*s||x>W+50*s||y>H+4)continue;
+      const span=(18+7*Math.sin(seed))*s;
+      line([[x-span,y],[x-span*.22,y-s],[x+span*.6,y]],band%3?'#e4fffa66':'#ffe4ae80',Math.max(.65,1.8*s));
+    }
+  }
+}
 function drawHarborBoats(project,view,time){
   for(let i=13;i>=0;i--){
     const z=1060+i*675+42*Math.sin(time*(.08+i%3*.012)+i);
     if(!visibleHarborPoint(view,z))continue;
     const img=harborSprites[boatNames[i%4]];if(!img)continue;
     const wx=(i%2?1:-1)*(520+i%3*165)+Math.sin(time*.12+i)*28;
-    const [x,y,s]=project(wx,-33,z),w=(98+i%4*11)*s,h=w*img.height/img.width;
+    const [x,y,s]=project(wx,seaHeight,z),w=(98+i%4*11)*s,h=w*img.height/img.width;
     if(x+w<0||x-w>W||y-h>H)continue;
     const phase=time*(1.05+i%4*.18)+i*2.1;
+    const wake=1+.08*Math.sin(phase);
+    oval(x,y+1.4*s,w*.53*wake,3.4*s,'#30475838');
+    line([[x-w*.54,y],[x-w*.29,y+2*s],[x+w*.42,y+s]],'#e6fff5aa',1.8*s);
     paint.save();paint.translate(x,y+Math.sin(phase)*(1.4+i%3*.35)*s);
     paint.rotate(.025*Math.sin(phase+.7));paint.drawImage(img,-w/2,-h*.97,w,h);paint.restore();
   }
