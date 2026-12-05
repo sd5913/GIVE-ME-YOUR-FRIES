@@ -2,7 +2,7 @@
   const byId = id => document.getElementById(id);
   const stage = byId('stage');
   byId('routeBack').onclick = () => { closeCamera(); returnToSetup(); };
-  const stars = [1,2].map(level => {
+  const stars = [1,2,3].map(level => {
     const badge = document.createElement('span');
     byId('levelCard'+level).querySelector('.card-copy').append(badge);
     let best = 0;

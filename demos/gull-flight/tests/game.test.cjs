@@ -19,7 +19,7 @@ function steerForTicket(){
     }
   }`);
 }
-for(const level of [1,2]){
+for(const level of [1,2,3]){
  run('heldKeys.clear()');
  run(`currentLevel=${level};beginRound('keyboard',true);flap();flap();`);
  assert.equal(run('game.phase'),'approach');
@@ -32,7 +32,7 @@ for(const level of [1,2]){
    }
    if(game.phase==='chase'){
     if(!(nextGate(game)&&nextGate(game).z-game.z<210)&&!landingApproach(game)&&(game.routeTime||0)-(game.lastSimFlap||0)>=.35){flap();game.lastSimFlap=game.routeTime||0;}
-    if(landingApproach(game))heldKeys.add(nestX(game)<0?'KeyA':'KeyD');
+    if(landingApproach(game)){heldKeys.clear();heldKeys.add(nestX(game)<0?'KeyA':'KeyD');}
     const o=game.obstacles.find(o=>!o.passed&&o.z>=game.z);
     if(o&&o.z-game.z<280){
      if(!['crates','highCrates'].includes(o.kind)){game.laneTarget=o.lane===1?-1:1;game.x=routeX(game.laneTarget);game.laneFrom=game.x;game.laneElapsed=LANE_TRANSITION_SECONDS;}
@@ -41,7 +41,7 @@ for(const level of [1,2]){
    }
    `);steerForTicket();run('updateFlight(.04);updateGuide(game,performance.now());');
  }
- console.log('Level '+level+' simulated route: '+(frames*.04).toFixed(1)+'s');assert(frames<10000,'level must finish');assert.equal(run('game.score'),level===1?1:3);assert.equal(run('game.deposited'),level===1?1:3);
+ console.log('Level '+level+' simulated route: '+(frames*.04).toFixed(1)+'s');assert(frames<10000,'level must finish');if(level===2)assert(frames*.04>=35 && frames*.04<=45);assert.equal(run('game.score'),level===2?4:level===3?2:1);assert.equal(run('game.deposited'),level===2?4:level===3?2:1);
 }
 run("heldKeys.clear();currentLevel=2;beginRound('keyboard',true);setPhase('chase')");
 assert.equal(run('flightSpeed(game)'),145);
@@ -181,10 +181,11 @@ assert.equal(run('game.obstacles[0].state'),'cleared');assert.equal(run('game.ca
 run("currentLevel=1;beginRound('keyboard',true);setPhase('chase');game.z=2140;game.gates=[];game.x=routeX(-1);game.carry=2;game.obstacles=[{z:2200,kind:'sign',lane:1,state:'upcoming',passed:false}];updateFlight(.95)");
 assert.equal(run('game.obstacles[0].state'),'cleared');assert.equal(run('game.carry'),2);
 run('game.x=routeX(1);updateFlight(.05)');assert.equal(run('game.carry'),2);
-run("currentLevel=2;beginRound('keyboard',true);setPhase('grab');openClaw('keyboard');closeClaw('keyboard');openClaw('keyboard');closeClaw('keyboard');");assert.equal(run('game.carry'),2);assert.equal(run('game.attack.duration'),2.8);run('updateAttack(3)');assert.equal(run('game.carry'),0);
-run("beginRound('keyboard',true);flap();flap();game.x=routeX(1);game.laneTarget=1;game.laneFrom=game.x;game.laneElapsed=LANE_TRANSITION_SECONDS;for(let i=0;i<400;i++)updateFlight(.04)");assert.equal(run('game.phase'),'approach');assert.equal(run('game.z'),run('APPROACH_LIMIT'));
-run("heldKeys.add('KeyA');for(let i=0;i<100&&game.phase!=='grab';i++)updateFlight(.04);heldKeys.clear()");assert.equal(run('game.phase'),'grab');
-console.log('PASS: both levels finish; cumulative stealing, attack loss, late alignment and grab, reset, live guide updates.');
+run("currentLevel=2;beginRound('keyboard',true);setPhase('grab');openClaw('keyboard');closeClaw('keyboard');openClaw('keyboard');closeClaw('keyboard');");assert.equal(run('game.carry'),2);assert.equal(run('game.attack.duration'),5.3);run('updateAttack(5.4)');assert.equal(run('game.carry'),0);
+run("beginRound('body',true);setPhase('approach');game.x=routeX(game.target);game.z=APPROACH_LIMIT;updateFlight(.01);updateFlight(.5)");
+assert.equal(run('game.phase'),'approach');assert(run('game.attack.elapsed')>=.5);
+run("updateFlight(5.4)");assert.equal(run('game.phase'),'hit');assert.equal(run('game.carry'),0);
+console.log('PASS: all three levels finish; cumulative stealing, attack loss, late alignment and grab, reset, live guide updates.');
 assert.equal(run("obstacleCollision({kind:'sign',lane:0},{x:80,flightHeight:200},0)"),false);
 assert.equal(run("obstacleCollision({kind:'sign',lane:0},{x:0,flightHeight:200},0)"),true);
 assert.equal(run("obstacleCollision({kind:'sign',lane:0},{x:40,flightHeight:48},0)"),false);
@@ -331,9 +332,13 @@ sendHand('Open_Palm',6400);sendHand('Open_Palm',6440);
 assert.equal(run('game.clawOpen'),true);
 sendHand('Closed_Fist',6500);sendHand('Closed_Fist',6540);
 assert.equal(run('game.carry'),2);
-run("neutral={lean:0,shoulderAngle:0,headAngle:null};motion.lastGrabAt=10000;trackMotion({span:1.8,lift:0,shoulderAngle:0,headAngle:null,bothOut:.2},10200)");
-assert.equal(run('game.phase'),'grab');
-run("trackMotion({span:1.8,lift:0,shoulderAngle:0,headAngle:null,bothOut:.8},10300);trackMotion({span:1.8,lift:0,shoulderAngle:0,headAngle:null,bothOut:.8},10410)");
+run(`neutral={lean:0,shoulderAngle:0,headAngle:null};motion.lastGrabAt=10000;
+ function standSample(out,span,t){trackMotion({span,lift:0,shoulderAngle:0,headAngle:null,bothOut:out},t)}
+ for(let t=10000;t<=10700;t+=50)standSample(.82,1.85,t);`);
+assert.equal(run('game.phase'),'grab'); // Already spread while grabbing.
+run('standSample(.42,1.25,10750);standSample(.42,1.25,10850);standSample(.8,1.8,10900);standSample(.8,1.8,11180);standSample(.8,1.8,11240);standSample(.8,1.8,11300)');
+assert.equal(run('game.phase'),'grab'); // Tracking gap invalidates the movement.
+run('standSample(.42,1.25,11350);standSample(.42,1.25,11450);standSample(.8,1.8,11500);standSample(.8,1.8,11600);standSample(.8,1.8,11700)');
 assert.equal(run('game.phase'),'chase');
 assert.equal(run('game.heightTarget'),215);
 for(let npc=0;npc<3;npc++){
@@ -394,24 +399,16 @@ run("mode='keyboard';renderArmMonitor(11020)");
 assert.equal(run('armMonitor.hidden'),true);
 console.log('PASS: live arm tracking, confirmation, partial and stale frames, keyboard mode');
 
-// The first successful grab previews the first sign without starting the attack timer.
-run("currentLevel=1;beginRound('keyboard',true);setPhase('grab');var firstSign=game.obstacles[0];var heyCount=0;var originalHey=playHey;playHey=()=>heyCount++");
-run("openClaw('keyboard');closeClaw('keyboard')");
-const preview=run("var renderList=[];queueRunnerObstacles(renderList,game,null,{z:TRAY_Z-105});renderList.map(entry=>entry[0]).join(',')");
-assert.equal(preview,run("game.obstacles.slice(0,3).map(o=>o.z).join(',')"));
-assert.equal(run('game.attack'),undefined);
-assert.equal(run("heyCount===1 && !$('dangerGlow').hidden && $('attackClock').hidden"),true);
-run('updateFlight(1)');
-assert.equal(run("$('dangerGlow').hidden"),true);
-assert.equal(run('game.obstacles[0]===firstSign'),true);
-run("openClaw('keyboard');closeClaw('keyboard')");
-assert.equal(run("heyCount===2 && !$('attackClock').hidden"),true);
-assert.equal(run('game.attack.duration'),2.8);
-run("currentLevel=2;beginRound('keyboard',true);setPhase('grab');openClaw('keyboard');closeClaw('keyboard')");
-assert.equal(run('game.firstFryAlert'),undefined);
-assert.equal(run('heyCount'),2);
+// Once the visitor notices the gull, no grab or phase change buys extra time.
+run("currentLevel=1;beginRound('keyboard',true);var heyCount=0;var originalHey=playHey;playHey=()=>heyCount++;beginGrab();updateFlight(.8)");
+assert.equal(run("$('attackClock').hidden"),false);
+run("openClaw('keyboard');closeClaw('keyboard');openClaw('keyboard');closeClaw('keyboard')");
+assert.equal(run('heyCount'),1);assert.equal(run('game.attack.elapsed'),.8);
+run("beginChase();updateFlight(.2)");assert.equal(run('game.attack.resolved'),true);
+run("beginRound('body',true);beginGrab();beginChase(true);updateFlight(.2)");
+assert.equal(run('game.phase'),'chase');assert.equal(run('game.carry'),0);
 run('playHey=originalHey');
-console.log('PASS: first-fry shout and sign preview without changing the regular attack.');
+console.log('PASS: immediate warning, continuous anger through grabs and empty-handed escape.');
 
 // Follow the real first-level layout, starting in the lane of its visitor.
 for(const guided of [false,true]){
@@ -440,7 +437,7 @@ assert.equal(run("$('lessonTitle').textContent"),'向左侧倾');
 console.log('PASS: first-level straight flight hits obstacles, guided flight clears all, turn cues persist.');
 
 for(const [offset,height,carry,ending] of [[0,65,1,'feast'],[0,65,0,'empty'],[45,215,3,'feast'],[75,65,3,'miss'],[0,155,3,'feast']]){
-  run(`currentLevel=2;beginRound('body',true);setPhase('chase');game.npcIndex=2;
+  run(`currentLevel=2;beginRound('body',true);setPhase('chase');game.npcIndex=game.npcs.length-1;
     game.z=NEST_Z-1;game.remaining=10;game.x=nestX(game)+${offset};game.laneFrom=game.x;
     game.laneTarget=-game.blocked;game.laneElapsed=0;game.flightHeight=game.heightFrom=game.heightTarget=${height};
     game.carry=${carry};updateFlight(.01);if(game.phase==='home')updateFlight(2.2)`);
@@ -545,9 +542,9 @@ run('showResult(false);menuPose(0,-.5,12000);for(let t=12050;t<13300;t+=50)menuP
 assert.equal(run('resultChoice'),'resultRoutes');assert(run("$('nextLevel').hidden"));
 run('menuPose(0,.2,13350);menuPose(0,-.5,13400);updateResultMenu(13600)');
 assert.equal(run('game.phase'),'levelSelect');assert.equal(run('selectionCountdown'),0);
-run('for(let n=0;n<2;n++){let t=14000+n*500;menuPose(0,-.5,t);for(let i=1;i<=5;i++)menuPose(20,-.5,t+50*i)}');
+run('for(let n=0;n<3;n++){let t=14000+n*500;menuPose(0,-.5,t);for(let i=1;i<=5;i++)menuPose(20,-.5,t+50*i)}');
 assert(run('practiceSelected'));
-run('menuPose(0,.2,14900);menuPose(0,-.5,14950)');
+run('for(let t=15300;t<=15550;t+=50)menuPose(0,-.5,t);menuPose(0,.2,15600);menuPose(0,-.5,15650)');
 assert.equal(run('game.phase'),'handPractice');
 run("currentLevel=2;beginRound('body',true);showResult(false);menuPose(0,-.5,16000);menuPose(0,.2,16050);menuPose(0,-.5,16100);updateResultMenu(16300);updateLevelSelection(3)");
 assert.equal(run('game.phase'),'launch');assert.equal(run('currentLevel'),2);
@@ -579,6 +576,47 @@ run("quickHand('Open_Palm',800);quickHand('Open_Palm',860);quickHand(null,1000);
 assert.equal(run('game.carry'),2);
 console.log('PASS: fast repeated grips survive a half-closed frame, expire on prolonged uncertainty, and ignore a held fist.');
 
+run("currentLevel=2;beginRound('keyboard',true);setPhase('approach');game.z=APPROACH_LIMIT;game.ready=true;game.carry=2;game.laneTarget=-game.target;game.x=routeX(game.laneTarget);flap()");
+assert.equal(run('game.phase'),'chase');
+assert(run('game.npcs[0].skipped'));
+assert.equal(run('game.carry'),2);
+assert.equal(run('game.npcs[0].stock'),3);
+console.log('PASS: flap past an optional stand from the opposite lane without stealing or losing carried fries.');
+
+for(const input of ['keyboard','body']){
+ run(`currentLevel=3;beginRound('${input}',true);setPhase('chase');neutral={shoulderY:.3,shoulderAngle:0,torso:.3};`);
+ let clock=10000;
+ sandbox.performance.now=()=>clock;
+ for(const [index,[move,key]] of [['left','KeyA'],['squat','KeyS'],['right','KeyD'],['wings','KeyW']].entries()){
+   run(`game.z=game.poseGates[${index}].z-350`);
+   function sample(active,frames){
+     for(let i=0;i<frames;i++){
+       clock+=40;
+       const direction=active?(move==='left'?-1:move==='right'?1:0):0;
+       run(`heldKeys.clear();${active?"heldKeys.add('"+key+"')":''};
+         motion.steerDirection=${direction};lastValidAt=performance.now();
+         latestPose={shoulderAngle:${direction*16},shoulderY:${active&&move==='squat'?.4:.3},span:${active&&move==='wings'?2:1},bothOut:${active&&move==='wings'?1:.4}};
+         updatePoseGate(.04)`);
+     }
+   }
+   sample(true,12); // Already posing when the wall appears.
+   assert.equal(run(`game.poseGates[${index}].matched`),false);
+   sample(false,8);sample(true,1);
+   if(input==='body'){
+     for(let frame=0;frame<20;frame++)run('updatePoseGate(.016)');
+     assert.equal(run(`game.poseGates[${index}].matched`),false);
+     clock+=400;run('latestPose=null;updatePoseGate(.04)');sample(true,10);
+     assert.equal(run(`game.poseGates[${index}].matched`),false);
+     sample(false,8);
+   }
+   sample(true,8);run(`game.z=game.poseGates[${index}].z;updatePoseGate(.01)`);
+   assert(run(`game.poseGates[${index}].matched && game.poseGates[${index}].passed`));
+ }
+ assert.equal(run('game.npcs.length'),3);
+ assert.equal(run('game.carry'),0);
+ sandbox.performance.now=()=>10000;
+}
+console.log('PASS: walls require new motion after rest, reject stale and recovered holds, and unlock one optional stand.');
 for(const input of ['body','keyboard']){
   run(`currentLevel=2;beginRound('${input}',true);trackingPaused=false;setPhase('approach');game.obstacles=[];game.z=TRAY_Z-FOLD_DIVE_RANGE-1`);
   assert.equal(run('guideCandidate(game,null)'),'spot');
@@ -599,3 +637,41 @@ for(const kind of ['deckBox','flowers','pottedCrate']){
   }
 }
 console.log('PASS: deck props intercept low flight; changing lanes or climbing clears them.');
+
+// A fourth obstacle inside the sightline must already be in the draw queue.
+assert.deepEqual(Array.from(run(`(()=>{
+  const obstacles=[800,1400,2100,2700].map(z=>({kind:'crates',lane:0,z}));
+  const queue=[];
+  queueRunnerObstacles(queue,{phase:'chase',z:0,obstacles},null,{z:0});
+  return queue.map(entry=>entry[0]);
+})()`)),[800,1400,2100,2700]);
+const coveEvents=Array.from(run(`[...LEVELS[3].obstacles,...LEVELS[3].poses,
+ ...LEVELS[3].targets,LEVELS[3].bonusStand].map(e=>e.z).sort((a,b)=>a-b)`));
+for(let i=1;i<coveEvents.length;i++)assert(coveEvents[i]-coveEvents[i-1]>=750);
+assert(run('RUNNER.renderDistance-RUNNER.fadeDistance>5*FLIGHT_TUNING[2].max'));
+console.log('PASS: distant obstacles survive depth sorting, full visibility precedes action cues, and cove encounters are spaced.');
+
+for(const input of ['body','keyboard']){
+ run(`currentLevel=2;beginRound('${input}',true);game.npcIndex=2;setPhase('chase');
+ game.z=game.npcs[3].z-651;game.carry=MAX_FRIES;game.obstacles=[];game.remaining=30;
+ updateFlight(.04);`);
+ assert.equal(run('game.phase'),'chase');assert(run('game.npcs[3].skipped'));
+ run('while(game.z<game.npcs[3].z+80)updateFlight(.04);flap()');
+ assert.equal(run('game.phase'),'chase');assert.equal(run('game.carry'),12);
+ assert.equal(run('game.npcs[3].attack'),null);assert.equal(run('game.heightLevel'),1);
+ run("game.x=nestX(game);game.laneTarget=Math.sign(game.x);game.laneFrom=game.x;game.z=NEST_Z-1;updateFlight(.04);for(let i=0;i<100&&game.phase==='home';i++)updateFlight(.04)");
+ assert.equal(run('game.deposited'),12);
+}
+run(`startLevelSelection('body');trackingPaused=false;neutral={lift:-.5,shoulderAngle:0,headAngle:0};
+ for(let t=20000;t<20300;t+=50)menuPose(0,-.5,t);
+ function leanRight(t){
+   menuPose(18,-.5,t);menuPose(18,-.2,t+50);menuPose(18,.1,t+100);
+   menuPose(18,-.4,t+150);menuPose(18,-.5,t+200);
+ }
+ leanRight(20300);`);
+assert.equal(run('selectedLevel'),2);assert.equal(run('selectionCountdown'),0);
+run('menuPose(0,.2,20550);menuPose(0,-.5,20600);leanRight(20650)');
+assert.equal(run('selectedLevel'),3);assert.equal(run('selectionCountdown'),0);
+run('for(let t=20900;t<21200;t+=50)menuPose(0,-.5,t);menuPose(0,.2,21200);menuPose(0,-.5,21250)');
+assert.equal(run('selectedLevel'),3);assert.equal(run('selectionCountdown'),3);
+console.log('PASS: full load bypasses final stand and banks twelve; two right leans select level three, fresh centered flap confirms.');

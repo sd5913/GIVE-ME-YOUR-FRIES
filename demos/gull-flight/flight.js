@@ -17,14 +17,14 @@ const LEAN_CONTROL=Object.freeze({
   shoulderWeight:.6,headWeight:.4,sameDirectionBoost:1.12,conflictShoulderWeight:.8,
   triggerDegrees:10,neutralDegrees:4,confirmMs:120,flightNeutral:6,flightTrigger:12,flightConfirmMs:160
 });
-const FIRST_FRY_ALERT_SECONDS = .85;
 const ATTACK_NOTICE = .5;
 const ATTACK_CHARGE = 2.3;
 let MAX_FRIES = 3;
 const TRACKING_GRACE = 320;
 const CALIBRATION_MS = 2000;
+const STAND_ESCAPE={restOut:.53,restSpan:1.35,openOut:.72,openSpan:1.65,restMs:65,holdMs:160,maxGapMs:240};
 const BODY_INPUT = Object.freeze({escapeSpan:1.5,escapeOut:.60,escapeMs:100,grabGuardMs:80,
-  squatEnter:.20,squatRelease:.10,menuSpan:1.15,menuTravel:.13,
+  squatEnter:.20,squatRelease:.10,menuSpan:1.15,menuTravel:.13,menuCenterMs:160,
   handGraceMs:900,handConfirmMs:33,flapSpan:1.25,flapTravel:.16,flapCooldownMs:120});
 const BODY_INPUT_PERF=Object.freeze({poseIntervalMs:50,handIntervalMs:60,poseWidth:480});
 const VISION_ROOTS = [
@@ -60,8 +60,8 @@ function moveMenu(direction){
     const options=resultOptions();
     highlightResult(options[limit(options.indexOf(resultChoice)+direction,0,options.length-1)]);
   }else{
-    const slot=limit((practiceSelected?3:selectedLevel)+direction,1,mode==='body'?3:2);
-    if(slot===3){practiceSelected=true;updateSelectedCard();}
+    const slot=limit((practiceSelected?4:selectedLevel)+direction,1,mode==='body'?4:3);
+    if(slot===4){practiceSelected=true;updateSelectedCard();}
     else chooseLevel(slot);
   }
 }
@@ -96,7 +96,7 @@ let bodyLesson=null;
 
 function makeMotion() {
   return {lean:0, leanAt:null, raised:false, open:false,
-    escapeAt:null, hand:null, gripTracks:new Map(), handStatus:'', candidate:null, candidateAt:0,
+    escapeAt:null, escapeRestAt:null, escapeArmed:false, hand:null, gripTracks:new Map(), handStatus:'', candidate:null, candidateAt:0,
     handSeenAt:-Infinity, handSampleAt:-Infinity, handCrop:null,
     lastGrabAt:-Infinity,poseAt:null,
     steerDirection:0,leanCandidate:0,leanCandidateAt:0,selectionArmed:true,
@@ -162,13 +162,14 @@ function cue(title,detail = '') {
 
 function setPhase(phase) {
   if (phase !== 'grab' && phase !== 'chase') $('grabImpact').hidden = true;
-  motion.escapeAt=null;
+  resetStandEscape();
   motion.raised=false; motion.candidate=null;
   if(phase!=='handPractice')practice=null;
   $('handSchool').hidden=phase!=='handPractice';
   $('repeatPractice').hidden=phase!=='levelSelect'||mode!=='body';
   if(phase==='approach' || phase==='chase')motion.gripTracks.clear();
   game.phase = phase;
+  if(phase==='grab')noticeAtStand();
   game.elapsed = 0;
   stage.dataset.phase = phase;
   if(phase==='setup') stage.dataset.method='choose';
@@ -186,7 +187,7 @@ function setPhase(phase) {
 function updateSelectedCard(){
   $('repeatPractice').classList.toggle('menu-selected',practiceSelected);
   $('levelSelect').dataset.selected=String(selectedLevel);
-  for(const level of [1,2]){
+  for(const level of [1,2,3]){
     const card=$('levelCard'+level);
     card.classList.toggle('selected',!practiceSelected&&level===selectedLevel);
     card.setAttribute('aria-pressed',String(!practiceSelected&&level===selectedLevel));
@@ -197,7 +198,7 @@ function captureLevelArtwork(){
   const source=$('flight');
   const previous=currentLevel;
   try{
-    for(const level of [1,2]){
+    for(const level of [1,2,3]){
       currentLevel=level;
       const previewView={...view,x:0,z:400,height:120,pitch:0,bank:0,speed:0};
       drawFlight({phase:'levelSelect',z:400,x:0,blocked:-1},previewView,0);
@@ -226,7 +227,7 @@ function startLevelSelection(newMode){
 
 function chooseLevel(level,confirm=false){
   if(game.phase!=='levelSelect'||selectionCountdown>0||trackingPaused)return;
-  selectedLevel=level===2?2:1;
+  selectedLevel=LEVELS[level]?level:1;
   practiceSelected=false;
   updateSelectedCard();
   if(confirm)confirmLevelSelection();
@@ -357,7 +358,7 @@ function updateHUD() {
   $('levelLabel').textContent=tr('关卡')+' 0'+currentLevel;
   $('capacity').textContent=' / '+MAX_FRIES;
   $('routeProgress').value=limit(game.z/NEST_Z*100,0,100);
-  const zone=currentLevel===1?'飞行学校':game.z<800?'起飞区':game.z<2100?'游客区':game.z<3800?'野餐区':game.z<5600?'美食街':'回巢航线';
+  const zone=currentLevel===3?'极光海湾':currentLevel===2 && game.z>=8000 && game.z<21000?'夜市长廊':currentLevel===1?'飞行学校':game.z<800?'起飞区':game.z<2100?'游客区':game.z<3800?'野餐区':game.z<5600?'美食街':'回巢航线';
   $('zoneLabel').textContent=tr(zone)+'  ·  '+tr('航速')+' '+Math.round(worldSpeed(game));
   const wanted=currentLevel===2?Math.min(5,Math.ceil(game.carry/2.4)):0;
   if(wanted>(game.wanted||0))tone([[220+wanted*90,0,.1],[300+wanted*90,.12,.1]]);
@@ -374,15 +375,13 @@ function updateHUD() {
     $('load').dataset.count = count;
   }
   const notice = $('reaction');
-  const firstFryAlert = game.firstFryAlert > 0 && ['grab','chase'].includes(game.phase);
-  const call = game.feedback || (game.attack && !game.attack.resolved ? 'HEY!!!' : firstFryAlert ? tr('游客发现你了！') : '');
+  const call = game.feedback || (game.attack && !game.attack.resolved ? 'HEY!!!' : '');
   if (notice.textContent !== call) notice.textContent = call;
   notice.hidden = !call;
   notice.classList.toggle('success',call === 'TOO SLOW!');
-  const warning = game.attack && !game.attack.resolved && ['grab','chase'].includes(game.phase);
+  const warning = game.attack && !game.attack.resolved && ['approach','dive','grab','chase'].includes(game.phase);
   $('attackClock').hidden = !warning;
-  $('dangerGlow').hidden = !warning && !firstFryAlert;
-  if (!warning && firstFryAlert) $('dangerGlow').style.opacity = .52 * game.firstFryAlert / FIRST_FRY_ALERT_SECONDS;
+  $('dangerGlow').hidden = !warning;
   if (warning) {
     const duration = (game.attack?.duration ?? ATTACK_NOTICE + ATTACK_CHARGE);
     const progress = limit(game.attack.elapsed / duration, 0, 1);
@@ -416,6 +415,7 @@ function beginRound(newMode, restart = false) {
     grabPending:0,palmReady:false,grabReady:false,pendingGrab:false,slow:0,flash:0,
     npcIndex:0,npcs:level.targets.map(n=>({...n,stock:n.stock,stolen:0,attack:null,escaped:false,skipped:false})),
     feathers:3,impactTime:0,ticketCount:0,gates:level.gates.map(([z,lane,band])=>({z,lane,band,collected:false})),
+    poseGates:(level.poses||[]).map(g=>({...g,hold:0,matched:false,passed:false})),
     routePrepared:0,obstacles:[]};
   prepareRouteObstacles(game);
   game.target=game.npcs[0].lane;game.blocked=game.target;
@@ -487,7 +487,12 @@ function refreshCue() {
       : game.carry ? tr('张开手掌继续抓取，或展翅逃跑')
         : motion.handStatus || tr('双手反复张开、握拳，抢夺薯条。'));
   } else if (game.phase === 'chase') {
-
+    const poseGate=nextPoseGate(game);
+    if(poseGate){
+      const [action,keys]=poseMoves[poseGate.move];
+      cue(tr(poseGate.matched?'动作吻合！':action),key?keys:tr(poseGate.armed?'模仿剪影，保持片刻':poseGate.move==='wings'?'先收回双臂':poseGate.move==='squat'?'先站直，再下蹲':'先回正，再侧倾'));
+      return;
+    }
     if(gate && (!hazard || gate.z<=hazard.z)){
       cue(tr('穿过薯条券航门'),gateHint(game,gate));
       return;
@@ -576,6 +581,7 @@ function flap(triggeredAt=performance.now()) {
       refreshCue();
     }
     boost();
+    if(game.attack && game.phase==='approach'){beginChase(true);return;}
   } else if (game.phase === 'grab') {
     boost();
     beginChase();
@@ -594,7 +600,7 @@ function beginDive(folded=false) {
 
 function beginGrab() {
   game.x = routeX(game.target);
-  motion.escapeAt = null;
+  resetStandEscape();
   motion.handStatus = '';
   motion.handCrop = null;
   setPhase('grab');
@@ -623,6 +629,13 @@ function closeClaw(hand) {
   collectFry();
 }
 
+function noticeAtStand(){
+  const npc=game.npcs[game.npcIndex];
+  if(npc.attack)return;
+  game.attack=npc.attack={elapsed:0,resolved:false,duration:npc.warning};
+  playHey();
+}
+
 function collectFry(){
   if(!canAct() || game.phase!=='grab' || game.carry>=MAX_FRIES || game.npcs[game.npcIndex].stock<=0)return;
   confirmArmAction('已握拳抓取');
@@ -631,16 +644,8 @@ function collectFry(){
   const npc=game.npcs[game.npcIndex];npc.stock--;npc.stolen++;
   if(bodyLesson)lessonStep(4);
   motion.lastGrabAt=performance.now();
-  motion.escapeAt=null;
+  resetStandEscape();
   tone([[740,0,.085],[1050,.06,.11]]);
-  if (currentLevel===1 && npc.stolen===1) {
-    game.firstFryAlert = FIRST_FRY_ALERT_SECONDS;
-    if(npc.trigger!==1) playHey();
-  }
-  if (npc.stolen === npc.trigger) {
-    game.attack = npc.attack = {elapsed:0,resolved:false,duration:npc.warning};
-    playHey();
-  }
   refreshCue();
   updateHUD();
   playGrabImpact();
@@ -668,7 +673,7 @@ function keyboardGrab() {
 }
 
 function beginChase(confirmedSpread=false) {
-  if (game.phase !== 'grab') return;
+  if (game.phase !== 'grab' && !(game.phase==='approach' && game.attack)) return;
   if (mode==='body' && !confirmedSpread && (game.clawOpen || motion.candidate)) return;
   if(confirmedSpread)confirmArmAction('已识别展翅');
   const from={z:game.z,x:game.x,flightHeight:game.flightHeight};
@@ -783,6 +788,71 @@ stage.dataset.shades=String(ticketWallet.shades);
 function nextGate(g){
   return g.phase==='chase' && g.gates?.find(gate=>!gate.missed && !gate.collected && gate.z>=g.z && gate.z-g.z<460);
 }
+const poseMoves={
+  left:['向左侧倾','A / ←'],right:['向右侧倾','D / →'],
+  squat:['下蹲下降','S / ↓'],wings:['展开双臂','W / Space']
+};
+function nextPoseGate(g){
+  return g.poseGates?.find(gate=>!gate.passed && gate.z-g.z<=740);
+}
+// Only distinct observations can establish rest and then a deliberate pose.
+const WALL_INPUT={restMs:80,holdMs:200,maxGapMs:240};
+function wallSignal(move){
+  if(mode==='keyboard'){
+    const keys={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],squat:['KeyS','ArrowDown'],wings:['KeyW','Space']};
+    return keys[move].some(key=>heldKeys.has(key))?'active':'rest';
+  }
+  const p=latestPose;
+  if(!neutral || !p || p.span==null)return 'lost';
+  if(move==='squat'){
+    const drop=(p.shoulderY-neutral.shoulderY)/neutral.torso;
+    return drop>BODY_INPUT.squatEnter?'active':drop<=BODY_INPUT.squatRelease?'rest':'between';
+  }
+  if(move==='wings'){
+    if(p.bothOut>BODY_INPUT.escapeOut && p.span>BODY_INPUT.escapeSpan)return 'active';
+    return p.span<BODY_INPUT.escapeSpan-.18?'rest':'between';
+  }
+  if(Math.abs(p.shoulderAngle-neutral.shoulderAngle)<=LEAN_CONTROL.flightNeutral)return 'rest';
+  return motion.steerDirection===(move==='left'?-1:1)?'active':'between';
+}
+function updatePoseGate(dt){
+  const gate=nextPoseGate(game);
+  if(!gate)return;
+  if(!gate.matched && game.z<=gate.z){
+    const key=mode==='keyboard';
+    const t=key?(gate.keyClock=(gate.keyClock??0)+dt*1000):lastValidAt;
+    const signal=wallSignal(gate.move);
+    if(signal==='lost' || (!key && performance.now()-t>WALL_INPUT.maxGapMs) ||
+       t-gate.sampleAt>WALL_INPUT.maxGapMs){
+      gate.armed=false;gate.restAt=gate.activeAt=null;
+    }
+    if(signal!=='lost' && (key || performance.now()-t<=WALL_INPUT.maxGapMs) && t!==gate.sampleAt){
+      gate.sampleAt=t;
+      if(signal==='rest'){
+        gate.restAt??=t;
+        if(t-gate.restAt>=WALL_INPUT.restMs)gate.armed=true;
+      }else gate.restAt=null;
+      if(signal==='active' && gate.armed){
+        gate.activeAt??=t;
+        if(t-gate.activeAt>=WALL_INPUT.holdMs){
+          gate.matched=true;tone([[740,0,.1],[960,.1,.13]]);
+          const stand=LEVELS[currentLevel].bonusStand;
+          if(stand && !game.bonusStandOpen){
+            game.bonusStandOpen=true;
+            game.npcs.push({...stand,stolen:0,attack:null,escaped:false,skipped:false});
+            game.feedback=tr('守灯人的薯条摊开了！');game.feedbackTime=2;
+          }
+        }
+      }else gate.activeAt=null;
+    }
+  }
+  if(game.z>=gate.z){
+    gate.passed=true;
+    if(game.feedbackTime>0 && gate.matched)return;
+    game.feedback=tr(gate.matched?'动作吻合！':'下一扇门再试！');
+    game.feedbackTime=1.1;
+  }
+}
 function gateHint(g,gate){
   const side=tr(gate.lane<0?'左':'右'), band=tr(['低空','中空','高空'][gate.band]);
   const delta=FLIGHT_HEIGHTS[gate.band]-g.flightHeight;
@@ -814,10 +884,12 @@ function showResult(success, reason = '') {
   $('resultText').textContent = success
     ? tr('这趟带回 ')+game.deposited+tr(' 根。巢里共有 ')+game.score+tr(' 根薯条。')
     : tr('这趟的薯条掉了。巢里还有 ')+game.score+tr(' 根。');
+  if(currentLevel===3 && success)$('resultText').textContent+=' · '+tr('动作门')+' '+game.poseGates.filter(g=>g.matched).length+'/'+game.poseGates.length;
   if (!success) tone([[175,0,.28,'sawtooth'],[120,.11,.24,'triangle']]);
   setPhase('result');
   updateHUD();
-  $('nextLevel').hidden=!success || currentLevel!==1;
+  $('nextLevel').hidden=!success || !LEVELS[currentLevel+1];
+  $('nextLevel').textContent=tr('关卡')+' 0'+(currentLevel+1)+' →';
   motion=makeMotion();
   heldKeys.clear();
   resultNeutral=false;
@@ -837,7 +909,6 @@ function updateFlight(dt) {
   game.routeTime=(game.routeTime||0)+dt;
   game.flash = Math.max(0,game.flash-dt*1.9);
   game.impactTime=Math.max(0,(game.impactTime||0)-dt);
-  game.firstFryAlert=Math.max(0,(game.firstFryAlert||0)-dt);
   game.clawSnap = Math.max(0,game.clawSnap-dt);
   keyboardFlap = Math.max(0,keyboardFlap-dt);
   game.slow = Math.max(0,(game.slow || 0)-dt);
@@ -869,6 +940,7 @@ function updateFlight(dt) {
       if (isLinedUp(game)) tone([[690,0,.12]]);
       refreshCue();
     }
+    if(game.z>=APPROACH_LIMIT)noticeAtStand();
     const grabReady=mode==='body'&&game.ready&&game.z>=APPROACH_LIMIT-70&&
       isLinedUp(game)&&game.flightHeight<=FLIGHT_HEIGHTS[0]+24;
     if(game.grabReady!==grabReady){
@@ -898,14 +970,20 @@ function updateFlight(dt) {
       ? heldKeys.has('KeyS')||heldKeys.has('ArrowDown') : game.descendInput);
     game.z = Math.min(home,game.z+flightSpeed(game)*dt);
     passTicketGate(from);
+    updatePoseGate(dt);
     resolveObstacleCrossings(from,{z:game.z,x:game.x,flightHeight:game.flightHeight},previousRouteTime,game.routeTime);
     if(game.phase==='result')return;
     const next=game.npcs[game.npcIndex+1];
     if(next && game.z>=next.z-650){
-      game.npcIndex++;game.target=next.lane;game.blocked=next.lane;
+      game.npcIndex++;
       game.cartonLitAt=null;TRAY_Z=next.z;APPROACH_LIMIT=TRAY_Z-293;game.ready=false;game.grabReady=false;
       game.palmReady=false;game.pendingGrab=false;game.attack=null;
-      setPhase('approach');refreshCue();
+      if(game.carry>=MAX_FRIES){
+        next.skipped=true;
+      }else{
+        game.target=next.lane;game.blocked=next.lane;
+        setPhase('approach');
+      }
     }
     refreshCue();
     if (game.remaining <= 0) {
@@ -928,7 +1006,7 @@ function updateFlight(dt) {
     }
     if(game.elapsed>=2.15)showResult(true);
   }
-  if (game.phase === 'grab' || game.phase === 'chase') updateAttack(dt);
+  if(game.attack && ['approach','dive','grab','chase'].includes(game.phase))updateAttack(dt);
   if (game.phase !== 'setup') updateHUD();
 }
 
@@ -1057,17 +1135,44 @@ function updateLeanControl(pose,now){
   return degrees;
 }
 
+function resetStandEscape(){
+  motion.escapeAt=null;
+  motion.escapeRestAt=null;
+  motion.escapeArmed=false;
+}
+
+function trackStandEscape(pose,now){
+  if(pose.bothOut<STAND_ESCAPE.restOut || pose.span<STAND_ESCAPE.restSpan){
+    motion.escapeRestAt??=now;
+    if(now-motion.escapeRestAt>=STAND_ESCAPE.restMs)motion.escapeArmed=true;
+  }else motion.escapeRestAt=null;
+  if(!motion.escapeArmed || now-motion.lastGrabAt<BODY_INPUT.grabGuardMs ||
+      pose.bothOut<STAND_ESCAPE.openOut || pose.span<STAND_ESCAPE.openSpan){
+    motion.escapeAt=null;
+    return;
+  }
+  motion.escapeAt??=now;
+  if(now-motion.escapeAt>=STAND_ESCAPE.holdMs){
+    setFlightHeight(game,2);
+    beginChase(true);
+  }
+}
+
 function trackMotion(pose, now) {
   if (motion.poseAt!==null && now-motion.poseAt>(menuPhase()?TRACKING_GRACE:120)) {
     motion.leanCandidate=0;
     motion.steerDirection=0;
-    motion.escapeAt=null;
+    if(now-motion.poseAt>STAND_ESCAPE.maxGapMs)resetStandEscape();
     motion.raised=false;
     motion.flapPeak=motion.flapLow=null;
     motion.flapStartedAt=null;
   }
   motion.poseAt=now;
   if(menuPhase() && (selectionCountdown||resultConfirmAt!==null))return;
+  if(game.phase==='levelSelect' && (pose.span===null || now-(motion.menuElbowsAt??-Infinity)>TRACKING_GRACE)){
+    motion.menuCenteredAt=null;
+    motion.raised=false;motion.flapLow=motion.flapPeak=null;
+  }
   if(menuPhase() && pose.span!==null){
     if(now-motion.menuElbowsAt>TRACKING_GRACE){motion.raised=false;motion.flapLow=motion.flapPeak=null;}
     motion.menuElbowsAt=now;
@@ -1107,7 +1212,7 @@ function trackMotion(pose, now) {
   const drop=(pose.shoulderY-neutral.shoulderY)/neutral.torso;
   game.descendInput=flightPhase && drop>(game.descendInput?BODY_INPUT.squatRelease:BODY_INPUT.squatEnter);
   if (pose.span === null) {
-    motion.escapeAt = null;
+    resetStandEscape();
     motion.raised = false;
     motion.flapPeak=motion.flapLow=null;
     motion.flapStartedAt=null;
@@ -1124,6 +1229,18 @@ function trackMotion(pose, now) {
   if(Math.abs(inputLift)>.2)motion.currentAction=inputLift>0?'拍翅上行':'拍翅下行';
   else motion.currentAction='停止拍翅，自然下降';
   if(menuPhase()){
+    if(game.phase==='levelSelect'){
+      // A bank and its return swing belong to navigation. Start sampling a
+      // confirmation flap only after the shoulders have settled at center.
+      const centered=Math.abs(motion.lean)<=LEAN_CONTROL.neutralDegrees &&
+        Math.abs(pose.shoulderAngle-neutral.shoulderAngle)<=LEAN_CONTROL.neutralDegrees;
+      if(!centered || pose.span<=BODY_INPUT.menuSpan)motion.menuCenteredAt=null;
+      else motion.menuCenteredAt??=now;
+      if(motion.menuCenteredAt==null || now-motion.menuCenteredAt<BODY_INPUT.menuCenterMs){
+        motion.raised=false;motion.flapLow=motion.flapPeak=null;
+        return;
+      }
+    }
     if(pose.span>BODY_INPUT.menuSpan){
       motion.flapPeak??=pose.lift;
       motion.flapLow??=pose.lift;
@@ -1145,18 +1262,8 @@ function trackMotion(pose, now) {
     return;
   }
 
-  const spread = pose.bothOut>.72;
-  if (game.phase==='grab') {
-    if (now-motion.lastGrabAt<BODY_INPUT.grabGuardMs) {motion.escapeAt=null;return;}
-    if (game.carry && pose.bothOut>BODY_INPUT.escapeOut && pose.span>BODY_INPUT.escapeSpan) {
-      motion.escapeAt ??= now;
-      if (now-motion.escapeAt>=BODY_INPUT.escapeMs) {
-        setFlightHeight(game,2);
-        beginChase(true);
-      }
-    } else {
-      motion.escapeAt = null;
-    }
+  if(game.phase==='grab' || (game.phase==='approach' && game.attack)){
+    trackStandEscape(pose,now);
     return;
   }
   if (['handPractice','launch','approach','chase'].includes(game.phase) && pose.span>BODY_INPUT.flapSpan) {
@@ -1501,7 +1608,7 @@ function updatePose(now) {
     if(practice)pausePractice(now);
     motion.leanCandidate=0;
     motion.steerDirection=0;
-    motion.escapeAt=null;
+    resetStandEscape();
     if(!menuPhase())motion.raised=false;
     motion.candidate=null;
     motion.flapStartedAt=null;
@@ -1870,6 +1977,7 @@ $('repeatPractice').onclick=()=>{if(!selectionCountdown)startHandPractice();};
 $('skipPractice').onclick=()=>{closeCamera();returnToSetup();};
 $('levelCard1').onclick=()=>chooseLevel(1,true);
 $('levelCard2').onclick=()=>chooseLevel(2,true);
+$('levelCard3').onclick=()=>chooseLevel(3,true);
 for(const id of ['again','nextLevel','resultRoutes']){
   $(id).onclick=()=>{
     if(game.phase!=='result'||!resultOptions().includes(id)||resultConfirmAt!==null)return;
@@ -1910,7 +2018,7 @@ window.addEventListener('keydown',event => {
     if(['ArrowLeft','KeyA'].includes(code)||['ArrowRight','KeyD'].includes(code)){
       event.preventDefault();
       if(event.repeat)return;
-      chooseLevel(['ArrowLeft','KeyA'].includes(code)?1:2);
+      moveMenu(['ArrowLeft','KeyA'].includes(code)?-1:1);
       return;
     }
     if(code==='Space'){

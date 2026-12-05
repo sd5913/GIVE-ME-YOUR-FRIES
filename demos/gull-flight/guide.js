@@ -58,6 +58,7 @@ function guideCandidate(g,obstacle=upcomingObstacle(g)) {
   }
 
   if (g.phase === 'chase') {
+    if(nextPoseGate(g))return '';
     const gate=nextGate(g);
     if(gate && (!obstacle || gate.z<=obstacle.z)){
       if(Math.abs(routeX(gate.lane)-g.x)>48)return 'ticketTurn';

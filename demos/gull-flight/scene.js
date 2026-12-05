@@ -74,7 +74,38 @@ function mixGradient(y1, y2, first, last) {
   return gradient;
 }
 
+function drawAuroraCove(horizon,cameraX,now){
+  paint.fillStyle=mixGradient(0,horizon,'#121831','#394c71');
+  paint.fillRect(0,0,W,horizon+1);
+  for(let i=0;i<64;i++){
+    const x=(i*137+19)%W-cameraX*.05,y=(i*i*17+9)%185;
+    oval(x,y,i%5===0?1.8:1,1.3,'#faf1d3');
+  }
+  for(let band=0;band<2;band++){
+    const top=[],bottom=[];
+    for(let x=-60;x<=W+60;x+=40){
+      const phase=x/195+now*.13+band;
+      const y=88+band*38+Math.sin(phase)*20-x*.028;
+      top.push([x,y]);bottom.push([x,y+12+9*Math.sin(phase*1.6)]);
+    }
+    shape(top.concat(bottom.reverse()),band?'#86b7ef61':'#67e6c789');
+  }
+  oval(957-cameraX*.12,79,28,28,'#fff2ca');
+  const ridge=[[-40,horizon+3]];
+  for(let x=-40;x<W+80;x+=48){
+    const peak=28+Math.abs(Math.sin(x*.0085))*48+Math.sin(x*.067)*12;
+    ridge.push([x-cameraX*.12,horizon-peak]);
+  }
+  ridge.push([W+80,horizon+3]);shape(ridge,'#243749');
+  paint.fillStyle=mixGradient(horizon,H,'#305669','#122b42');
+  paint.fillRect(0,horizon,W,H-horizon);
+  for(let i=0;i<12;i++){
+    const x=957-cameraX*.12+Math.sin(i*5+now*.48)*i*2,y=horizon+5+i*i;
+    line([[x-i-4,y],[x+i+4,y]],'#fff1c152',2);
+  }
+}
 function drawCoast(horizon, cameraX, now) {
+  if(currentLevel===3)return drawAuroraCove(horizon,cameraX,now);
   const market=currentLevel===2;
   paint.fillStyle = market?mixGradient(0,horizon,'#615478','#ffbb8e'):mixGradient(0,horizon,'#73c7df','#daede5');
   paint.fillRect(0,0,W,H);
@@ -130,7 +161,7 @@ function drawPier(view, project, queue, now) {
   ];
   if (start >= end) return;
   shape(deck(-252,252,start,end,-12),'#275d70a8');
-  shape(deck(-248,248,start,end),(currentLevel===2?mixGradient(265,H,'#caa58d','#936d69'):mixGradient(265,H,'#f6cc99','#d99965')),ink,4);
+  shape(deck(-248,248,start,end),(currentLevel===3?mixGradient(265,H,'#817b95','#4d536e'):currentLevel===2?mixGradient(265,H,'#caa58d','#936d69'):mixGradient(265,H,'#f6cc99','#d99965')),ink,4);
   // Keep every joint and grain mark attached to its plank as the camera moves.
   const washes = ['#fff0c326','#b8795019','#ffd7a12e','#a5654210'];
   for (let row=0,z=end; z>start; row++,z-=52) {
@@ -434,7 +465,7 @@ function drawOwner(game,project,now,index=game.npcIndex,alpha=1) {
   const x = fx+side*18*s;
   const y = fy+26*s;
   const charge = game.attack ? limit(game.attack.elapsed/(game.attack.duration ?? ATTACK_NOTICE+ATTACK_CHARGE),0,1) : 0;
-  const anger = !active?0:npc?.stolen ? Math.max(.23,charge,(game.wanted||0)*.1) : game.phase==='hit' ? 1 : 0;
+  const anger = !active?0:game.attack ? Math.max(.12,charge,(game.wanted||0)*.1) : game.phase==='hit' ? 1 : 0;
   paint.save();
   paint.globalAlpha *= alpha*(leaving?Math.max(0,1-game.elapsed/.8):1);
   const recoil = active && !reducedGrabMotion.matches && game.carry ? Math.sin(Math.PI*limit(game.clawSnap/.28,0,1)) : 0;
@@ -462,10 +493,7 @@ function queueRunnerObstacles(queue,game,project,view){
     const obstacle=route[i],distance=obstacle.z-view.z;
     if(distance<=44)continue;
     if(distance>RUNNER.renderDistance)break;
-    // Reveal the next silhouette gradually as the oldest one leaves the view.
-    const retiring=route[i-RUNNER.visibleCount];
-    const rankFade=retiring?limit((view.z+145-retiring.z)/100,0,1):1;
-    const alpha=rankFade*limit((RUNNER.renderDistance-distance)/RUNNER.fadeDistance,0,1);
+    const alpha=limit((RUNNER.renderDistance-distance)/RUNNER.fadeDistance,0,1);
     if(alpha<=0)continue;
     queue.push([obstacle.z,()=>{
       paint.save();paint.globalAlpha*=alpha;
@@ -733,6 +761,30 @@ function drawMarketStalls(project,view,game,site){
   }
 }
 
+function drawPoseGate(gate,project){
+  const [x,y,s]=project(0,0,gate.z);
+  paint.save();paint.translate(x,y);paint.scale(s,s);
+  const color=gate.matched?'#b9edac':'#ffce57';
+  // One pier-wide panel with the pose spanning the face, visible on approach.
+  rounded(-219,-251,438,252,12,'#17345144',color,6);
+  rounded(-210,-242,420,234,8,gate.matched?'#40927866':'#ffe39a77',ink,2);
+  paint.translate(0,-128);
+  const tilt=gate.move==='left'?-.40:gate.move==='right'?.40:0;
+  const squat=gate.move==='squat';
+  paint.rotate(tilt);
+  paint.lineCap='round';paint.lineJoin='round';
+  const hip=squat?54:15, shoulder=squat?2:-48;
+  const headY=shoulder-31;
+  oval(0,headY,20,20,ink);
+  line([[0,shoulder],[0,hip]],ink,30);
+  for(const side of [-1,1]){
+    const wingTip=gate.move==='wings'?-87:squat?-4:-31;
+    line([[0,shoulder],[side*65,shoulder+9],[side*134,wingTip]],ink,16);
+    line([[0,hip],[side*(squat?59:28),squat?56:60],[side*(squat?65:46),99]],ink,20);
+  }
+  paint.restore();
+}
+
 function drawFlight(game, view, now) {
   const visibleWidth = Math.min(W,H*canvas.clientWidth/(canvas.clientHeight || H));
   const inset = (W-visibleWidth)/2;
@@ -748,12 +800,22 @@ function drawFlight(game, view, now) {
   paint.translate(-W/2,-H/2);
   const queue=[];
   drawWaterSurface(project,view,now);
-  drawHarborBoats(project,view,now);
+  if(currentLevel!==3)drawHarborBoats(project,view,now);
   drawPier(view,project,queue,now);
   queueHarbor(queue,project,view,now);
   queue.push([NEST_Z,()=>drawNest(game,project,now)]);
   if(currentLevel===2)for(const z of marketSites)queue.push([z,()=>drawMarketStalls(project,view,game,z)]);
   queueRunnerObstacles(queue,game,project,view);
+  for(const wall of game.poseGates||[]){
+    const distance=wall.z-view.z;
+    if(wall.passed || distance<=45 || distance>=RUNNER.renderDistance)continue;
+    queue.push([wall.z,()=>{
+      paint.save();
+      paint.globalAlpha*=limit((RUNNER.renderDistance-distance)/RUNNER.fadeDistance,0,1);
+      drawPoseGate(wall,project);
+      paint.restore();
+    }]);
+  }
   const gate=nextGate(game);
   if(gate)queue.push([gate.z,()=>{
     const [x,y,scale]=project(routeX(gate.lane),FLIGHT_HEIGHTS[gate.band],gate.z);
