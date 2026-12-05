@@ -8,8 +8,10 @@ const learnedActions = new Set();
 const seenObstacleTypes = new Set();
 
 const guideCopy = {
+  windFlap: ['↕','逆风拍翅','Flap into the wind'],
   flap: ['↕', '拍翅起飞', 'Flap to take off'],
   lean: ['↔', '侧倾对准游客', 'Lean toward the tourist'],
+  lowCanopy: ['↓','浅蹲钻过低棚','Crouch under the awning'],
   glide: ['↓', '下蹲下降', 'Squat to descend'],
   grab: ['✋ → ✊', '张开手掌，再握拳抓取', 'Open your palm, then close your fist to grab'],
   escape: ['↑', '展翅逃跑', 'Spread your wings to escape'],
@@ -58,6 +60,8 @@ function guideCandidate(g,obstacle=upcomingObstacle(g)) {
   }
 
   if (g.phase === 'chase') {
+    if(inWindRun(g))return g.windRun.strokes<g.windRun.goal?'windFlap':'';
+    if(obstacle?.kind==='lowCanopy')return 'lowCanopy';
     if(nextPoseGate(g))return '';
     const gate=nextGate(g);
     if(gate && (!obstacle || gate.z<=obstacle.z)){
@@ -123,8 +127,8 @@ function updateGuide(g, now) {
   const hands=key==='grab';
 
   const motionType=key==='spot'?'spot':hands?'hand':
-    ['flap','crates','highCrates','ticketUp'].includes(key)?'flap':
-    key==='escape'?'spread':(key==='glide'||key==='land'||key==='ticketDown'||key==='gull')?'glide':key==='ticketHold'?'spread':key==='home'?'home':'lean';
+    ['flap','windFlap','windCrates','crates','highCrates','ticketUp'].includes(key)?'flap':
+    key==='escape'?'spread':(key==='glide'||key==='lowCanopy'||key==='land'||key==='ticketDown'||key==='gull')?'glide':key==='ticketHold'?'spread':key==='home'?'home':'lean';
   let direction=0, holdLane=false;
   if(motionType==='lean'){
     if(key==='ticketTurn')direction=Math.sign(routeX(nextGate(g).lane)-g.x);

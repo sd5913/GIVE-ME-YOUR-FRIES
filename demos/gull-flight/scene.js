@@ -508,12 +508,13 @@ function drawRunnerObstacle(game,project,obstacle,focused){
       groundedProp(project,routeX(obstacle.lane),obstacle.z,prop.width,prop.sprite);
       return;
     }
-    if (['crates','highCrates'].includes(obstacle.kind)) {
+    if (['crates','highCrates','windCrates'].includes(obstacle.kind)) {
       const [lx,y,s] = project(-215,0,obstacle.z);
-      const [rx] = project(215,0,obstacle.z);
+      const windStack=obstacle.kind==='windCrates';
+      const [rx] = project(windStack?40:215,0,obstacle.z);
       paint.save();
       paint.translate(lx,y);
-      paint.scale((rx-lx)/3,s*(obstacle.kind==='highCrates'?1.25:1));
+      paint.scale((rx-lx)/3,s*(obstacle.kind==='highCrates'||windStack?1.25:1));
       for (let i=0;i<3;i++) {
         paint.save();
         paint.translate(i,0);
@@ -531,7 +532,7 @@ function drawRunnerObstacle(game,project,obstacle,focused){
         paint.restore();
       }
       paint.restore();
-      if (focused) {
+      if (focused && !windStack) {
         textAt(tr('↑ 拍翅飞越'), (lx+rx)/2,y-155*s,limit(23*s,20,45),'#fff1b9');
       }
     } else {
@@ -545,7 +546,14 @@ function drawRunnerObstacle(game,project,obstacle,focused){
         deckShadow(project,wx,obstacle.z,17,6,.55);
       }
       paint.save();paint.translate(x,y);paint.scale(s,s);
-      if(obstacle.kind==='sign'){
+      if(obstacle.kind==='lowCanopy'){
+        for(const post of [-228,222])rounded(post,-220,6,220,2,'#916f5a',ink,2);
+        for(let panel=0;panel<8;panel++){
+          const left=-230+panel*57.5;
+          shape([[left,-220],[left+57.5,-220],[left+57.5,-122],[left+29,-114],[left,-122]],
+            panel%2?'#ffc680':'#478386',ink,2);
+        }
+      }else if(obstacle.kind==='sign'){
         if(currentLevel===2){
           rounded(-6,-200,12,200,3,'#7e5c51',ink,3);
           oval(0,-200,48,48,'#df735a',ink,5);oval(0,-200,39,39,'#fff0bb',ink,2);
@@ -591,7 +599,7 @@ function drawRunnerObstacle(game,project,obstacle,focused){
         textAt('FRITES',0,-186,21,'#fff0cb');line([[-22,-175],[22,-175]],'#eda969',2);
       }
       paint.restore();
-      if (focused && obstacle.kind!=='gull')
+      if (focused && obstacle.kind!=='gull' && obstacle.kind!=='lowCanopy')
         paintArrow(x,y-265*s,obstacle.kind==='cart'?-cartDirection(obstacle):-obstacle.lane,limit(s,1,1.8),'#ffe193');
     }
 }
@@ -761,6 +769,26 @@ function drawMarketStalls(project,view,game,site){
   }
 }
 
+function queueWindFlags(queue,wind,view,project,now){
+  for(let i=0;i<wind.goal;i++){
+    const z=wind.start+(wind.crest-wind.start)*(i+1)/(wind.goal+1);
+    if(z-view.z<45 || z-view.z>RUNNER.renderDistance)continue;
+    queue.push([z,()=>{
+      const [x,y,s]=project(-215,0,z);
+      paint.save();paint.translate(x,y);paint.scale(s,s);
+      line([[0,0],[0,-240]],ink,5);
+      const wave=6*Math.sin(now*4+i);
+      shape([[0,-235],[96,-235+wave],[76,-205+wave],[96,-181+wave],[0,-181]],
+        i<wind.strokes?'#7ae4bc':'#ffcb68',ink,3);
+      // A gull on each pennant demonstrates a complete downstroke at a relaxed pace.
+      const tip=-206-19*Math.cos(now*4);
+      line([[12,tip],[29,-209],[43,-198],[57,-209],[73,tip]],ink,7);
+      oval(44,-199,9,6,'#fff4da',ink,2);
+      paint.restore();
+    }]);
+  }
+}
+
 function drawPoseGate(gate,project){
   const [x,y,s]=project(0,0,gate.z);
   paint.save();paint.translate(x,y);paint.scale(s,s);
@@ -806,6 +834,7 @@ function drawFlight(game, view, now) {
   queue.push([NEST_Z,()=>drawNest(game,project,now)]);
   if(currentLevel===2)for(const z of marketSites)queue.push([z,()=>drawMarketStalls(project,view,game,z)]);
   queueRunnerObstacles(queue,game,project,view);
+  if(game.windRun)queueWindFlags(queue,game.windRun,view,project,now);
   for(const wall of game.poseGates||[]){
     const distance=wall.z-view.z;
     if(wall.passed || distance<=45 || distance>=RUNNER.renderDistance)continue;

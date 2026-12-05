@@ -31,11 +31,13 @@ for(const level of [1,2,3]){
     else beginChase();
    }
    if(game.phase==='chase'){
-    if(!(nextGate(game)&&nextGate(game).z-game.z<210)&&!landingApproach(game)&&(game.routeTime||0)-(game.lastSimFlap||0)>=.35){flap();game.lastSimFlap=game.routeTime||0;}
+    if(!game.obstacles.some(o=>o.kind==='lowCanopy' && !o.passed && o.z-game.z<320) && !(nextGate(game)&&nextGate(game).z-game.z<210)&&!landingApproach(game)&&(game.routeTime||0)-(game.lastSimFlap||0)>=.35){flap();game.lastSimFlap=game.routeTime||0;}
     if(landingApproach(game)){heldKeys.clear();heldKeys.add(nestX(game)<0?'KeyA':'KeyD');}
-    const o=game.obstacles.find(o=>!o.passed&&o.z>=game.z);
+    if(!game.obstacles.some(o=>o.kind==='lowCanopy'&&!o.passed))heldKeys.delete('KeyS');
+    const o=game.obstacles.find(o=>!o.passed&&o.z>=game.z-OBSTACLE_DEPTH);
     if(o&&o.z-game.z<280){
-     if(!['crates','highCrates'].includes(o.kind)){game.laneTarget=o.lane===1?-1:1;game.x=routeX(game.laneTarget);game.laneFrom=game.x;game.laneElapsed=LANE_TRANSITION_SECONDS;}
+     if(o.kind==='lowCanopy'){heldKeys.add('KeyS');}
+     else if(!['crates','highCrates','windCrates'].includes(o.kind)){game.laneTarget=o.lane===1?-1:1;game.x=routeX(game.laneTarget);game.laneFrom=game.x;game.laneElapsed=LANE_TRANSITION_SECONDS;}
      game.lateralVelocity=0;
     }
    }
@@ -699,3 +701,25 @@ for (const level of [1,2,3]) {
  }
 }
 console.log('PASS: post-grab bilateral flap at every stand in all three levels, including bonus stand and warning deadline.');
+for(const level of [1,2]){
+ run(`currentLevel=${level};beginRound('keyboard',true)`);
+ assert.equal(run('game.windRun'),undefined);
+}
+run(`currentLevel=3;beginRound('body',true);setPhase('chase');game.z=game.windRun.start;
+ neutral={shoulderY:.3,shoulderAngle:0,torso:.3,lift:-.27};trackingPaused=false;
+ function windSample(lift,t){trackMotion({span:2,bothOut:1,shoulderY:.3,shoulderAngle:0,lift},t);}`);
+for(let i=0;i<100;i++)run(`windSample(.2,${i*50})`);
+assert.equal(run('game.windRun.strokes'),0);
+for(let i=0;i<3;i++){
+ run(`windSample(-.3,${5000+i*400});`);
+ assert.equal(run('game.windRun.strokes'),i+1);
+ for(let j=1;j<=7;j++)run(`windSample(.2,${5000+i*400+j*50})`);
+}
+assert.equal(run("obstacleCollision({kind:'windCrates'},{...game,x:0,flightHeight:65})"),false);
+run("beginRound('keyboard',true);setPhase('chase');game.z=game.windRun.start");
+assert.equal(run('game.windRun.strokes'),0);
+assert.equal(run("obstacleCollision({kind:'windCrates'},{...game,x:124,flightHeight:65})"),false);
+assert.equal(run("obstacleCollision({kind:'windCrates'},{...game,x:-124,flightHeight:65})"),true);
+assert.equal(run("obstacleCollision({kind:'lowCanopy'},{...game,flightHeight:65})"),false);
+assert.equal(run("obstacleCollision({kind:'lowCanopy'},{...game,flightHeight:155})"),true);
+console.log('PASS: level-three-only wind run, held arms vs three strokes, restart, side bypass and crouch clearance.');

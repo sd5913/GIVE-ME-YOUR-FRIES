@@ -417,6 +417,7 @@ function beginRound(newMode, restart = false) {
     feathers:3,impactTime:0,ticketCount:0,gates:level.gates.map(([z,lane,band])=>({z,lane,band,collected:false})),
     poseGates:(level.poses||[]).map(g=>({...g,hold:0,matched:false,passed:false})),
     routePrepared:0,obstacles:[]};
+  if(level.windRun)game.windRun={...level.windRun,strokes:0};
   prepareRouteObstacles(game);
   game.target=game.npcs[0].lane;game.blocked=game.target;
   Object.assign(view,{x:game.x,z:50,height:game.flightHeight,reach:0,pitch:0,bank:0,lift:0,wings:1,speed:0});
@@ -442,16 +443,27 @@ function returnToSetup() {
   updateCameraButtons();
 }
 
+function inWindRun(g){
+  return g.windRun && g.phase==='chase' && g.z>=g.windRun.start && g.z<=g.windRun.crest+OBSTACLE_DEPTH;
+}
+
 function refreshCue() {
   const key = mode === 'keyboard';
   const direction = side => side < 0 ? tr('左') : tr('右');
   const sideKey = side => side < 0 ? 'A / ←' : 'D / →';
   const hazard=upcomingObstacle(game);
   const gate=nextGate(game);
+  if(inWindRun(game)){
+    const wind=game.windRun;
+    cue(tr(wind.strokes===wind.goal?'顺风越箱！':'逆风护薯条')+' · '+wind.strokes+'/'+wind.goal,
+      tr(key?'轻点 W 或空格 · 也可从右侧绕行':'抬肘再下拍 · 也可从右侧绕行'));
+    return;
+  }
   if(['approach','chase'].includes(game.phase) && hazard && (!gate || hazard.z<gate.z) &&
       !(game.attack && !game.attack.resolved && game.phase==='chase')){
     const kind=hazard.kind;
-    if(kind==='gull')cue(tr(key?'停拍滑降':'下蹲下降'),tr('滑翔到低空避开海鸥'));
+    if(kind==='lowCanopy')cue(tr('钻过低棚'),tr(key?'按 S 或 ↓ 下降':'浅蹲，飞到棚下'));
+    else if(kind==='gull')cue(tr(key?'停拍滑降':'下蹲下降'),tr('滑翔到低空避开海鸥'));
     else if(OBSTACLE_TYPES[kind].action==='flap')cue(tr('拍翅！飞过货箱'),key?tr('空格 / W · 向上飞'):tr('拍动双臂，飞越货箱'));
     else {
       const safe=kind==='cart'?hazard.lane:-hazard.lane;
@@ -572,6 +584,10 @@ function flap(triggeredAt=performance.now()) {
     refreshCue();
   } else if (game.phase === 'chase') {
     boost();
+    if(inWindRun(game) && game.z<game.windRun.crest-OBSTACLE_DEPTH){
+      game.windRun.strokes=Math.min(game.windRun.goal,game.windRun.strokes+1);
+      refreshCue();
+    }
     tone([[490,0,.12],[570,.075,.14]]);
   } else if (game.phase === 'approach') {
     if(standInReach(game) && game.laneTarget===-game.target && Math.abs(game.x-routeX(-game.target))<=53){
@@ -967,7 +983,12 @@ function updateFlight(dt) {
     const home = NEST_Z;
     const from=frameFrom;
     updateHorizontal(dt,250);
-    advanceFlightHeight(game,dt,mode==='keyboard'
+    if(inWindRun(game) && game.windRun.strokes===game.windRun.goal){
+      // Completing the set catches an updraft through the crate crossing.
+      setFlightHeight(game,2);
+      game.heightFlapTimer=0;
+      advanceFlightHeight(game,dt);
+    }else advanceFlightHeight(game,dt,mode==='keyboard'
       ? heldKeys.has('KeyS')||heldKeys.has('ArrowDown') : game.descendInput);
     game.z = Math.min(home,game.z+flightSpeed(game)*dt);
     passTicketGate(from);
