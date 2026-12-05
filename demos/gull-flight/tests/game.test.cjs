@@ -644,5 +644,5 @@ assert.deepEqual(Array.from(run(`(()=>{
 const coveEvents=Array.from(run(`[...LEVELS[3].obstacles,...LEVELS[3].poses,
  ...LEVELS[3].targets,LEVELS[3].bonusStand].map(e=>e.z).sort((a,b)=>a-b)`));
 for(let i=1;i<coveEvents.length;i++)assert(coveEvents[i]-coveEvents[i-1]>=750);
-assert(run('RUNNER.previewDistance-250>5*FLIGHT_TUNING[2].max'));
-console.log('PASS: distant obstacles survive depth sorting, readable preview precedes action cues, and cove encounters are spaced.');
+assert(run('RUNNER.renderDistance-RUNNER.fadeDistance>5*FLIGHT_TUNING[2].max'));
+console.log('PASS: distant obstacles survive depth sorting, full visibility precedes action cues, and cove encounters are spaced.');

@@ -2,7 +2,7 @@
 // Fixed routes are authored by gaps. A new leg starts after each fry stand.
 const RUNNER = {
   spawnDistance: Infinity, // Both short routes are instantiated once at round start.
-  renderDistance: 3200, fadeDistance: 420, previewDistance: 2200, reactionSeconds: 3,
+  renderDistance: 3200, fadeDistance: 420, reactionSeconds: 3,
   exitOffset: 25, depth: 58,
   1: {firstDelay: 2, minGap: 450, maxGap: 520},
   2: {firstDelay: 2, minGap: 400, maxGap: 460}
