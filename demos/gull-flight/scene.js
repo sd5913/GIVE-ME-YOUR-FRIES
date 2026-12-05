@@ -780,10 +780,6 @@ function queueWindFlags(queue,wind,view,project,now){
       const wave=6*Math.sin(now*4+i);
       shape([[0,-235],[96,-235+wave],[76,-205+wave],[96,-181+wave],[0,-181]],
         i<wind.strokes?'#7ae4bc':'#ffcb68',ink,3);
-      // A gull on each pennant demonstrates a complete downstroke at a relaxed pace.
-      const tip=-206-19*Math.cos(now*4);
-      line([[12,tip],[29,-209],[43,-198],[57,-209],[73,tip]],ink,7);
-      oval(44,-199,9,6,'#fff4da',ink,2);
       paint.restore();
     }]);
   }

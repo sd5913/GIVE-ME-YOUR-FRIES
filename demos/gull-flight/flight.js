@@ -448,13 +448,15 @@ function inWindRun(g){
 }
 
 function refreshCue() {
+  const wind=game.windRun;
+  const demonstrate=inWindRun(game) && wind.strokes<wind.goal && game.z<wind.crest-OBSTACLE_DEPTH;
+  $('cue').classList.toggle('wind-center',Boolean(demonstrate));
   const key = mode === 'keyboard';
   const direction = side => side < 0 ? tr('左') : tr('右');
   const sideKey = side => side < 0 ? 'A / ←' : 'D / →';
   const hazard=upcomingObstacle(game);
   const gate=nextGate(game);
   if(inWindRun(game)){
-    const wind=game.windRun;
     cue(tr(wind.strokes===wind.goal?'顺风越箱！':'逆风护薯条')+' · '+wind.strokes+'/'+wind.goal,
       tr(key?'轻点 W 或空格 · 也可从右侧绕行':'抬肘再下拍 · 也可从右侧绕行'));
     return;

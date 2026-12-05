@@ -536,3 +536,14 @@ html[lang=en] .cue p {white-space:normal;font-size:clamp(24px,3.6vw,46px)}
 #result[data-ending="feast"] .ending-feast,#result[data-ending="empty"] .ending-empty {display:block}
 #result:is([data-ending="feast"],[data-ending="empty"]) .feast {display:none}
 #wallet::before,#ticketRoute::before {content:"";display:inline-block;width:1.55em;height:1em;margin-right:.2em;vertical-align:-.13em;background:url("assets/harbor/fry-ticket.png") center/contain no-repeat}
+
+/* The demonstration sits on the flight axis, above the boxes and open lane. */
+.wind-demo {display:none}
+#stage #cue.wind-center {
+  left:50%;top:38%;bottom:auto;transform:translate(-50%,-50%);
+  width:max-content;min-width:0;max-width:92%;padding:0;text-align:center;pointer-events:none;
+}
+#cue.wind-center .wind-demo {display:block;width:min(27vh,42vw,230px);margin:0 auto}
+.wind-demo img {display:block;width:100%;height:auto;filter:drop-shadow(0 3px 5px #10253799)}
+#stage #cue.wind-center p {display:block;font-size:clamp(23px,4vh,40px);letter-spacing:0}
+#cue.wind-center #cueDetail {margin-top:3px;font-size:clamp(14px,2.3vh,22px)}
