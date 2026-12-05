@@ -22,6 +22,7 @@ const ATTACK_CHARGE = 2.3;
 let MAX_FRIES = 3;
 const TRACKING_GRACE = 320;
 const CALIBRATION_MS = 2000;
+const STAND_ESCAPE={restOut:.53,restSpan:1.35,openOut:.72,openSpan:1.65,restMs:65,holdMs:160,maxGapMs:240};
 const BODY_INPUT = Object.freeze({escapeSpan:1.5,escapeOut:.60,escapeMs:100,grabGuardMs:80,
   squatEnter:.20,squatRelease:.10,menuSpan:1.15,menuTravel:.13,
   handGraceMs:900,handConfirmMs:33,flapSpan:1.25,flapTravel:.16,flapCooldownMs:120});
@@ -95,7 +96,7 @@ let bodyLesson=null;
 
 function makeMotion() {
   return {lean:0, leanAt:null, raised:false, open:false,
-    escapeAt:null, hand:null, gripTracks:new Map(), handStatus:'', candidate:null, candidateAt:0,
+    escapeAt:null, escapeRestAt:null, escapeArmed:false, hand:null, gripTracks:new Map(), handStatus:'', candidate:null, candidateAt:0,
     handSeenAt:-Infinity, handSampleAt:-Infinity, handCrop:null,
     lastGrabAt:-Infinity,poseAt:null,
     steerDirection:0,leanCandidate:0,leanCandidateAt:0,selectionArmed:true,
@@ -161,7 +162,7 @@ function cue(title,detail = '') {
 
 function setPhase(phase) {
   if (phase !== 'grab' && phase !== 'chase') $('grabImpact').hidden = true;
-  motion.escapeAt=null;
+  resetStandEscape();
   motion.raised=false; motion.candidate=null;
   if(phase!=='handPractice')practice=null;
   $('handSchool').hidden=phase!=='handPractice';
@@ -599,7 +600,7 @@ function beginDive(folded=false) {
 
 function beginGrab() {
   game.x = routeX(game.target);
-  motion.escapeAt = null;
+  resetStandEscape();
   motion.handStatus = '';
   motion.handCrop = null;
   setPhase('grab');
@@ -643,7 +644,7 @@ function collectFry(){
   const npc=game.npcs[game.npcIndex];npc.stock--;npc.stolen++;
   if(bodyLesson)lessonStep(4);
   motion.lastGrabAt=performance.now();
-  motion.escapeAt=null;
+  resetStandEscape();
   tone([[740,0,.085],[1050,.06,.11]]);
   refreshCue();
   updateHUD();
@@ -1129,11 +1130,34 @@ function updateLeanControl(pose,now){
   return degrees;
 }
 
+function resetStandEscape(){
+  motion.escapeAt=null;
+  motion.escapeRestAt=null;
+  motion.escapeArmed=false;
+}
+
+function trackStandEscape(pose,now){
+  if(pose.bothOut<STAND_ESCAPE.restOut || pose.span<STAND_ESCAPE.restSpan){
+    motion.escapeRestAt??=now;
+    if(now-motion.escapeRestAt>=STAND_ESCAPE.restMs)motion.escapeArmed=true;
+  }else motion.escapeRestAt=null;
+  if(!motion.escapeArmed || now-motion.lastGrabAt<BODY_INPUT.grabGuardMs ||
+      pose.bothOut<STAND_ESCAPE.openOut || pose.span<STAND_ESCAPE.openSpan){
+    motion.escapeAt=null;
+    return;
+  }
+  motion.escapeAt??=now;
+  if(now-motion.escapeAt>=STAND_ESCAPE.holdMs){
+    setFlightHeight(game,2);
+    beginChase(true);
+  }
+}
+
 function trackMotion(pose, now) {
   if (motion.poseAt!==null && now-motion.poseAt>(menuPhase()?TRACKING_GRACE:120)) {
     motion.leanCandidate=0;
     motion.steerDirection=0;
-    motion.escapeAt=null;
+    if(now-motion.poseAt>STAND_ESCAPE.maxGapMs)resetStandEscape();
     motion.raised=false;
     motion.flapPeak=motion.flapLow=null;
     motion.flapStartedAt=null;
@@ -1179,7 +1203,7 @@ function trackMotion(pose, now) {
   const drop=(pose.shoulderY-neutral.shoulderY)/neutral.torso;
   game.descendInput=flightPhase && drop>(game.descendInput?BODY_INPUT.squatRelease:BODY_INPUT.squatEnter);
   if (pose.span === null) {
-    motion.escapeAt = null;
+    resetStandEscape();
     motion.raised = false;
     motion.flapPeak=motion.flapLow=null;
     motion.flapStartedAt=null;
@@ -1217,18 +1241,8 @@ function trackMotion(pose, now) {
     return;
   }
 
-  const spread = pose.bothOut>.72;
-  if (game.phase==='grab' || (game.phase==='approach' && game.attack && pose.bothOut>BODY_INPUT.escapeOut)) {
-    if (now-motion.lastGrabAt<BODY_INPUT.grabGuardMs) {motion.escapeAt=null;return;}
-    if (pose.bothOut>BODY_INPUT.escapeOut && pose.span>BODY_INPUT.escapeSpan) {
-      motion.escapeAt ??= now;
-      if (now-motion.escapeAt>=BODY_INPUT.escapeMs) {
-        setFlightHeight(game,2);
-        beginChase(true);
-      }
-    } else {
-      motion.escapeAt = null;
-    }
+  if(game.phase==='grab' || (game.phase==='approach' && game.attack)){
+    trackStandEscape(pose,now);
     return;
   }
   if (['handPractice','launch','approach','chase'].includes(game.phase) && pose.span>BODY_INPUT.flapSpan) {
@@ -1573,7 +1587,7 @@ function updatePose(now) {
     if(practice)pausePractice(now);
     motion.leanCandidate=0;
     motion.steerDirection=0;
-    motion.escapeAt=null;
+    resetStandEscape();
     if(!menuPhase())motion.raised=false;
     motion.candidate=null;
     motion.flapStartedAt=null;

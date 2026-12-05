@@ -332,9 +332,13 @@ sendHand('Open_Palm',6400);sendHand('Open_Palm',6440);
 assert.equal(run('game.clawOpen'),true);
 sendHand('Closed_Fist',6500);sendHand('Closed_Fist',6540);
 assert.equal(run('game.carry'),2);
-run("neutral={lean:0,shoulderAngle:0,headAngle:null};motion.lastGrabAt=10000;trackMotion({span:1.8,lift:0,shoulderAngle:0,headAngle:null,bothOut:.2},10200)");
-assert.equal(run('game.phase'),'grab');
-run("trackMotion({span:1.8,lift:0,shoulderAngle:0,headAngle:null,bothOut:.8},10300);trackMotion({span:1.8,lift:0,shoulderAngle:0,headAngle:null,bothOut:.8},10410)");
+run(`neutral={lean:0,shoulderAngle:0,headAngle:null};motion.lastGrabAt=10000;
+ function standSample(out,span,t){trackMotion({span,lift:0,shoulderAngle:0,headAngle:null,bothOut:out},t)}
+ for(let t=10000;t<=10700;t+=50)standSample(.82,1.85,t);`);
+assert.equal(run('game.phase'),'grab'); // Already spread while grabbing.
+run('standSample(.42,1.25,10750);standSample(.42,1.25,10850);standSample(.8,1.8,10900);standSample(.8,1.8,11180);standSample(.8,1.8,11240);standSample(.8,1.8,11300)');
+assert.equal(run('game.phase'),'grab'); // Tracking gap invalidates the movement.
+run('standSample(.42,1.25,11350);standSample(.42,1.25,11450);standSample(.8,1.8,11500);standSample(.8,1.8,11600);standSample(.8,1.8,11700)');
 assert.equal(run('game.phase'),'chase');
 assert.equal(run('game.heightTarget'),215);
 for(let npc=0;npc<3;npc++){
