@@ -32,7 +32,7 @@ for(const level of [1,2,3]){
    }
    if(game.phase==='chase'){
     if(!(nextGate(game)&&nextGate(game).z-game.z<210)&&!landingApproach(game)&&(game.routeTime||0)-(game.lastSimFlap||0)>=.35){flap();game.lastSimFlap=game.routeTime||0;}
-    if(landingApproach(game))heldKeys.add(nestX(game)<0?'KeyA':'KeyD');
+    if(landingApproach(game)){heldKeys.clear();heldKeys.add(nestX(game)<0?'KeyA':'KeyD');}
     const o=game.obstacles.find(o=>!o.passed&&o.z>=game.z);
     if(o&&o.z-game.z<280){
      if(!['crates','highCrates'].includes(o.kind)){game.laneTarget=o.lane===1?-1:1;game.x=routeX(game.laneTarget);game.laneFrom=game.x;game.laneElapsed=LANE_TRANSITION_SECONDS;}
@@ -41,7 +41,7 @@ for(const level of [1,2,3]){
    }
    `);steerForTicket();run('updateFlight(.04);updateGuide(game,performance.now());');
  }
- console.log('Level '+level+' simulated route: '+(frames*.04).toFixed(1)+'s');assert(frames<10000,'level must finish');if(level===2)assert(frames*.04>=80 && frames*.04<=100);assert.equal(run('game.score'),level===2?5:1);assert.equal(run('game.deposited'),level===2?5:1);
+ console.log('Level '+level+' simulated route: '+(frames*.04).toFixed(1)+'s');assert(frames<10000,'level must finish');if(level===2)assert(frames*.04>=35 && frames*.04<=45);assert.equal(run('game.score'),level===2?4:1);assert.equal(run('game.deposited'),level===2?4:1);
 }
 run("heldKeys.clear();currentLevel=2;beginRound('keyboard',true);setPhase('chase')");
 assert.equal(run('flightSpeed(game)'),145);
@@ -256,6 +256,8 @@ run("frames(2);leanTest(-22);frames(22)");
 assert.equal(run('practice.index'),2);
 run("leanTest(22);frames(20)");
 assert.equal(run('practice.index'),3);
+run("frames(2);trackMotion({...restPose,shoulderY:.40},pt+10);frames(22)");
+assert.equal(run('practice.index'),4);
 run("const exercise=(shape,arms)=>{for(let i=0;i<3;i++){poseFrameTest();updateGrabHands(arms.map(arm=>({arm,wrist:{x:arm===15?.42:.58,y:.5},inFront:true,shape})),pt,.2,1)}};exercise('Closed_Fist',[15]);exercise('Open_Palm',[15]);exercise('Closed_Fist',[15]);exercise('Closed_Fist',[15]);frames(30)");
 assert.equal(run('practice.count'),1);
 run("exercise('Open_Palm',[15,16]);exercise('Closed_Fist',[15,16]);latestPose=null;updatePractice(pt+1000);pt+=30000;updatePractice(pt)");
@@ -412,7 +414,7 @@ for(const guided of [false,true]){
       const o=upcomingObstacle(game);
       heldKeys.clear();
       if(!o&&landingApproach(game))heldKeys.add(nestX(game)<0?'KeyA':'KeyD');
-      if(o?.kind==='sign')heldKeys.add(o.lane<0?'KeyD':'KeyA');
+      if(o&&OBSTACLE_TYPES[o.kind].action==='lean')heldKeys.add(o.lane<0?'KeyD':'KeyA');
       if(o?.kind==='crates' && game.heightLevel<2)flap();
     }`);
     if(guided)steerForTicket();
@@ -570,7 +572,7 @@ run("quickHand('Open_Palm',800);quickHand('Open_Palm',860);quickHand(null,1000);
 assert.equal(run('game.carry'),2);
 console.log('PASS: fast repeated grips survive a half-closed frame, expire on prolonged uncertainty, and ignore a held fist.');
 
-run("currentLevel=2;beginRound('keyboard',true);setPhase('approach');game.z=APPROACH_LIMIT;game.ready=true;game.carry=2;game.x=routeX(-game.target);flap()");
+run("currentLevel=2;beginRound('keyboard',true);setPhase('approach');game.z=APPROACH_LIMIT;game.ready=true;game.carry=2;game.laneTarget=-game.target;game.x=routeX(game.laneTarget);flap()");
 assert.equal(run('game.phase'),'chase');
 assert(run('game.npcs[0].skipped'));
 assert.equal(run('game.carry'),2);
@@ -587,3 +589,23 @@ for(const input of ['keyboard','body']){
  }
 }
 console.log('PASS: four silhouette gates accept matching inputs and reject idle input in both modes.');
+for(const input of ['body','keyboard']){
+  run(`currentLevel=2;beginRound('${input}',true);trackingPaused=false;setPhase('approach');game.obstacles=[];game.z=TRAY_Z-FOLD_DIVE_RANGE-1`);
+  assert.equal(run('guideCandidate(game,null)'),'spot');
+  run('game.z+=2;game.laneTarget=-game.target;game.x=routeX(game.laneTarget)');
+  assert.equal(run('guideCandidate(game,null)'),'lean');
+  run('flap()');
+  assert.equal(run('game.phase'),'chase');
+  assert.equal(run('game.npcs[0].skipped'),true);
+  assert.equal(run('game.carry'),0);
+}
+console.log('PASS: far sighting precedes action cues; either control mode can pass a stand without stealing.');
+
+for(const kind of ['deckBox','flowers','pottedCrate']){
+  assert(run(`LEVELS[2].obstacles.some(o=>o.kind==='${kind}')`));
+  for(const [lane,height,hit] of [[1,65,true],[-1,65,false],[1,155,false]]){
+    assert.equal(run(`sweptObstacleCollision({kind:'${kind}',lane:1,z:600},{routeTime:0},
+      {z:490,x:routeX(${lane}),flightHeight:${height}},{z:690,x:routeX(${lane}),flightHeight:${height}},0,.6)`),hit);
+  }
+}
+console.log('PASS: deck props intercept low flight; changing lanes or climbing clears them.');

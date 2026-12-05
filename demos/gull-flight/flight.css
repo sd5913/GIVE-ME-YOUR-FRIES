@@ -388,7 +388,7 @@ html[lang=en] .cue p {white-space:normal;font-size:clamp(24px,3.6vw,46px)}
 }
 .guide-person .guide-shorts,.guide-person .guide-hair {fill:#254d5c}
 .guide-person .guide-stripe {fill:none;stroke:#f5dfad9e;stroke-width:3}
-#practiceFlightArt {display:block}
+#practiceFlightArt {display:block;width:min(100%,680px);height:min(58vh,440px)}
 #handSchool .practice-hand-art{display:none}
 #practiceFlightArt svg {display:block;height:100%;width:100%;--guide-outline:#ffda89}
 #handSchool[data-step="-1"] #practiceFlightArt {display:block}
@@ -525,3 +525,14 @@ html[lang=en] .cue p {white-space:normal;font-size:clamp(24px,3.6vw,46px)}
 #stage[data-phase="result"] .shade {background:linear-gradient(#1b354457,#142f3fa8);backdrop-filter:blur(4px)}
 #stage[data-phase="home"] .hud-stats,#stage[data-phase="home"] #routeHud {visibility:hidden}
 #featherMeter {color:#ffe2a1;font-size:clamp(12px,1.3vw,17px)}
+
+.gull-gesture,.gull-gesture img {display:block;width:100%;height:100%;object-fit:contain}
+#lessonDemo:empty {display:none}
+#lessonDemo .gull-gesture {background:#163340e8;border-radius:50%;border:2px solid var(--guide-outline)}
+#practiceFlightArt .gull-gesture {filter:drop-shadow(0 3px 3px #102b3980)}
+#handSchool[data-ok="yes"] .gull-gesture {filter:drop-shadow(0 0 5px #9df1bc)}
+
+#landingPortrait {display:none;width:auto;height:min(24vh,180px);margin:auto}
+#result:is([data-ending="feast"],[data-ending="empty"]) #landingPortrait {display:block}
+#result:is([data-ending="feast"],[data-ending="empty"]) .feast {display:none}
+#wallet::before,#ticketRoute::before {content:"";display:inline-block;width:1.55em;height:1em;margin-right:.2em;vertical-align:-.13em;background:url("assets/harbor/fry-ticket.png") center/contain no-repeat}

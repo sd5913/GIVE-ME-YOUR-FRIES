@@ -111,28 +111,6 @@ function drawCoast(horizon, cameraX, now) {
   }
   paint.fillStyle = market?mixGradient(horizon,H,'#a18591','#495778'):mixGradient(horizon,H,'#79c9c6','#3696a5');
   paint.fillRect(0,horizon,W,H-horizon);
-  for (let n=0;n<53;n++) {
-    const depth = ((n * 59) % 327) / 327;
-    const y = horizon + 9 + depth ** 1.85 * (H - horizon);
-    const drift = (n % 2 ? 1 : -1) * now * (5 + depth * 6);
-    const x = ((n * 151 + drift - cameraX * depth) % (W+72) + W+72) % (W+72) - 36;
-    const length = 5 + depth * 31;
-    line([[x-length,y],[x,y+1],[x+length*.55,y]],n%4 ? '#f2ffee55' : '#dcfff0a0',1 + depth * 2);
-  }
-  // Low-contrast breakers follow the distant shore, with a few sunlit facets.
-  for(let j=0;j<13;j++){
-    const x=(j*109+38-shift*.65+W)%W;
-    const y=horizon+10+(j%4)*4;
-    line([[x-17,y],[x-4,y+1],[x+16,y]],'#d5ece088',1.5);
-  }
-  for(let j=0;j<7;j++){
-    const y=horizon+18+j*9, x=sunX+Math.sin(j*2.1+now*.45)*(6+j*3);
-    line([[x-8-j,y],[x+7+j,y]],'#ffe3a88a',2);
-  }
-  for(let i=0;i<5;i++){
-    const wx=106+i*233+Math.sin(now*.8+i)*9-shift*.4,wy=horizon+18+(i%3)*18;
-    line([[wx-21,wy+3],[wx-8,wy],[wx-2,wy-5],[wx+2,wy],[wx+17,wy+2]],'#e1f6dfaa',2);
-  }
 
 }
 
@@ -259,27 +237,33 @@ function paintFries(x,y,s,count = 5, highlighted = false) {
   paint.restore();
 }
 
-function drawTarget(game, npc, active, x, y, s, now) {
-  const distance=npc.z-game.z;
-  const near=active && game.phase==='approach' && distance<=FOLD_DIVE_RANGE;
-  const ready=near || (active && ['dive','grab'].includes(game.phase));
-  // A single warm glint as the carton comes into reach, before the grab cue.
-  if(near && !reducedGrabMotion.matches){
-    const t=limit((FOLD_DIVE_RANGE-distance)/90,0,1);
-    const radius=9*s*Math.sin(Math.PI*t);
-    if(radius>0){
-      const cx=x+24*s,cy=y-31*s;
-      shape([[cx,cy-radius],[cx+radius*.3,cy-radius*.3],[cx+radius,cy],
-        [cx+radius*.3,cy+radius*.3],[cx,cy+radius],[cx-radius*.3,cy+radius*.3],
-        [cx-radius,cy],[cx-radius*.3,cy-radius*.3]],'#fff2a3');
-    }
-  }
+function standInReach(game){return TRAY_Z-game.z<=FOLD_DIVE_RANGE;}
+function sightingText(game){return tr(game.target<0?'左侧游客拿着薯条':'右侧游客拿着薯条');}
+
+function drawTarget(game, project, now, index=game.npcIndex, active=true) {
+  if (!['setup','launch','approach','dive','grab','hit','chase'].includes(game.phase)) return;
+  const npc=game.npcs?.[index];
+  const lane=npc?.lane??game.target;
+  const [x,y,s] = project(routeX(lane),22,npc?.z??TRAY_Z);
+  const ready = active && ((game.phase==='approach' && standInReach(game)) ||
+    game.phase==='dive'||game.phase==='grab');
   const progress = 1-limit((game.clawSnap || 0)/.28,0,1);
   const bounce = ready && !reducedGrabMotion.matches ? .22*Math.sin(progress*Math.PI*2)*(1-progress) : 0;
-  const side = -npc.lane;
+  const side = -lane;
   const size = s*.82;
-  paintFries(x-side*25*size*bounce,y+5*size*bounce,size*(1+bounce),npc.stock,ready);
-  if (active && game.phase === 'approach' && !isLinedUp(game)) {
+  const since=game.routeTime-game.cartonLitAt;
+  if(ready && game.cartonLitAt!=null && since>=0 && since<.65 && !reducedGrabMotion.matches){
+    paint.save();
+    paint.translate(x,y);paint.scale(size,size);
+    paint.globalAlpha*=1-since/.65;
+    for(const angle of [-2.7,-2.1,-1.1,-.55]){
+      const dx=Math.cos(angle),dy=Math.sin(angle),r=38+since*14;
+      line([[dx*r,-12+dy*r],[dx*(r+9),-12+dy*(r+9)]],'#fff1aa',3);
+    }
+    paint.restore();
+  }
+  paintFries(x-side*25*size*bounce,y+5*size*bounce,size*(1+bounce),(npc?.stock ?? 3),ready);
+  if (ready && game.phase === 'approach' && !isLinedUp(game)) {
     paintArrow(x,y-Math.max(57,69*s),Math.sign(routeX(game.target)-game.x),1,'#ffe193');
   }
 }
@@ -437,28 +421,28 @@ function paintArrow(x,y,side,s,color) {
   paint.restore();
 }
 
-function drawOwner(game,project,now,npc,index,opacity=1) {
-  const active=index===(game.npcIndex ?? 0);
+function drawOwner(game,project,now,index=game.npcIndex,alpha=1) {
   if (!['setup','launch','approach','dive','grab','hit','chase'].includes(game.phase)) return;
-  const departing=active && game.phase==='chase';
-  const fade=departing && npc.skipped ? limit((npc.z-(view.z ?? game.z)-40)/180,0,1) :
-    departing ? limit(1-game.elapsed/.8,0,1) : opacity;
-  if(fade<=0)return;
-  const [fx,fy,scale] = project(routeX(npc.lane),22,npc.z);
-  const side = -npc.lane;
+  const npc=game.npcs?.[index];
+  const active=index===game.npcIndex;
+  const leaving=active && game.phase==='chase' && !npc?.skipped;
+  if(leaving && game.elapsed>.8)return;
+  const lane=npc?.lane??game.target;
+  const [fx,fy,scale] = project(routeX(lane),22,npc?.z??TRAY_Z);
+  const side = -lane;
   const s = scale*1.03;
   const x = fx+side*18*s;
   const y = fy+26*s;
   const charge = game.attack ? limit(game.attack.elapsed/(game.attack.duration ?? ATTACK_NOTICE+ATTACK_CHARGE),0,1) : 0;
-  const anger = active && game.attack ? Math.max(.12,charge,(game.wanted||0)*.1) : active && game.phase==='hit' ? 1 : 0;
+  const anger = !active?0:game.attack ? Math.max(.12,charge,(game.wanted||0)*.1) : game.phase==='hit' ? 1 : 0;
   paint.save();
-  paint.globalAlpha=fade;
+  paint.globalAlpha *= alpha*(leaving?Math.max(0,1-game.elapsed/.8):1);
   const recoil = active && !reducedGrabMotion.matches && game.carry ? Math.sin(Math.PI*limit(game.clawSnap/.28,0,1)) : 0;
   paint.translate(side*recoil*s*.9,-recoil*s*.6);
   paint.save();
-  drawVisitor(x,y,s,anger,side,active && npc.stolen===1,recoil,index,true);
+  drawVisitor(x,y,s,anger,side,npc?.stolen===1,recoil,index||0,true);
   paint.restore();
-  drawTarget(game,npc,active,fx,fy,scale,now);
+  drawTarget(game,project,now,index,active);
   paint.translate(x,y);
   paint.scale(side*s,s);
   paint.fillStyle='#ffd1a3';
@@ -491,6 +475,11 @@ function queueRunnerObstacles(queue,game,project,view){
   }
 }
 function drawRunnerObstacle(game,project,obstacle,focused){
+    const prop=OBSTACLE_TYPES[obstacle.kind];
+    if(prop.sprite){
+      groundedProp(project,routeX(obstacle.lane),obstacle.z,prop.width,prop.sprite);
+      return;
+    }
     if (['crates','highCrates'].includes(obstacle.kind)) {
       const [lx,y,s] = project(-215,0,obstacle.z);
       const [rx] = project(215,0,obstacle.z);
@@ -577,43 +566,49 @@ function drawRunnerObstacle(game,project,obstacle,focused){
 const LANDING_RUN=600, NEST_HALF_WIDTH=60;
 function nestX(g){return routeX(-g.blocked);}
 function landingApproach(g){return g.phase==='chase' && g.z>=NEST_Z-LANDING_RUN;}
+function paintNestPortrait(ctx,outcome,elapsed,backX=0,backY=0){
+  const back=harborSprites['nest-back'],front=harborSprites['nest-front'];
+  if(!back||!front)return;
+  ctx.drawImage(back,backX,backY,1536,1024);
+  const sheet=outcome&&harborSprites[outcome];
+  if(sheet){
+    const frame=reducedGrabMotion.matches?8:Math.min(11,Math.floor(elapsed/.12));
+    const cellW=sheet.width/4,cellH=sheet.height/3;
+    const width=980,height=width*cellH/cellW;
+    const descent=reducedGrabMotion.matches?0:(1-limit(elapsed/.78,0,1))**2;
+    ctx.drawImage(sheet,(frame%4)*cellW,Math.floor(frame/4)*cellH,cellW,cellH,
+      750-width/2-90*descent+backX*.5,790-height*.82-330*descent+backY*.5,width,height);
+  }
+  ctx.drawImage(front,0,0,1536,1024);
+}
 function drawNest(game,project,now) {
-  if (game.z>NEST_Z+20)return;
-  const [x,y,s] = project(nestX(game),0,NEST_Z);
-  if (game.phase === 'chase') {
-    const pulse = 1 + .14*Math.sin(now*6);
-    oval(x,y,66*s*pulse,23*s*pulse,'#fbe08a66','#fff0a5',4);
+  if(game.z>NEST_Z+20)return;
+  const wx=nestX(game),[x,y,s]=project(wx,0,NEST_Z);
+  const unit=128/1536*s;
+  if(game.phase==='chase'){
+    const pulse=1+.06*Math.sin(now*6);
+    const [right]=project(wx+66*pulse,0,NEST_Z);
+    const [,near]=project(wx,0,NEST_Z-23*pulse);
+    oval(x,y,right-x,Math.max(1,near-y),'#fbe08a32','#fff0a5',2);
   }
-  paint.save();
-  paint.translate(x,y);
-  paint.scale(s,s);
-  oval(0,7,50,8,'#5e48384a');
-  shape([[-48,-5],[-39,-11],[-25,-10],[-13,-15],[4,-12],[22,-15],[37,-10],[49,-7],[40,4],[25,11],[4,14],[-18,12],[-36,6]],'#c7945b',ink,2.5);
-  oval(0,-5,36,7,'#825b41');
-  if(game.phase==='home'||(game.phase==='result' && game.landed)){
-    const t=game.landed?1:limit(game.elapsed/.78,0,1);
-    paint.save();paint.translate(0,-6-48*(1-t)**2);
-    oval(0,-7,17,10,'#fff1cf',ink,1.6);
-    oval(10,-16,9,9,'#fff5d9',ink,1.5);
-    shape([[16,-17],[25,-14],[17,-12]],'#ffbf59',ink,1);
-    oval(12,-18,1.5,1.8,ink);
-    shape([[2,-9],[-15,-13-(1-t)*14],[-9,-5],[0,-4]],'#c3d7d1',ink,1.3);
-    paint.restore();
-    oval(0,2,26,3,'#c39360');
-    if(game.landed && game.deposited)for(let i=0;i<Math.min(3,game.deposited);i++)
-      rounded(-18+i*5,-5+(i%2)*2,3,8,1,'#ffcf67',ink,.6);
-  }
-  for(let j=0;j<9;j++) {
-    const dx=-39+j*9, dy=6-9*(dx/42)**2;
-    line([[dx-5,dy-5],[dx+4,dy],[dx+14,dy-3]],j%2?'#f1cb8b':'#a56d48',2.5);
-  }
-  line([[-34,0],[-45,-7],[-51,-8]],'#8b6547',2);
-  line([[31,2],[44,-8],[48,-14]],'#8b6547',2);
-  shape([[42,-6],[45,-17],[49,-19],[47,-10]],'#779782',ink,1);
+  deckShadow(project,wx+5,NEST_Z+6,55,23,.28);
+  deckShadow(project,wx,NEST_Z+2,42,9,.52);
+  const arriving=game.phase==='home'||(game.phase==='result'&&game.landed);
+  const outcome=arriving?((game.landed?game.deposited:game.carry)>0?'landing-fries':'landing-empty'):null;
+  paint.save();paint.translate(x-760*unit,y-976*unit);paint.scale(unit,unit);
+  const [bx,by]=project(wx,0,NEST_Z+16);
+  paintNestPortrait(paint,outcome,game.phase==='result'?1.44:game.elapsed,
+    limit((bx-x)/unit,-28,28),limit((by-y)/unit,-55,0));
   paint.restore();
-  if (game.phase === 'chase') {
-    rounded(x-30,y-Math.max(35,31*s),60,25,7,'#18394a','#fbe08a',2);
-    textAt(tr('巢穴'),x,y-Math.max(22,31*s-13),15,'#fff2bb');
+  if(game.phase==='result'&&game.landed){
+    const badge=document.getElementById('landingPortrait');
+    const ctx=badge.getContext('2d');ctx.clearRect(0,0,badge.width,badge.height);
+    ctx.save();ctx.scale(badge.width/1536,badge.height/1024);
+    paintNestPortrait(ctx,outcome,game.elapsed);ctx.restore();
+  }
+  if(game.phase==='chase'){
+    rounded(x-30,y-Math.max(35,86*s+26),60,25,7,'#18394a','#fbe08a',2);
+    textAt(tr('巢穴'),x,y-Math.max(22,86*s+13),15,'#fff2bb');
   }
 }
 
@@ -736,17 +731,24 @@ function drawMarketStalls(project,view,game,site){
 function drawPoseGate(gate,project){
   const [x,y,s]=project(0,0,gate.z);
   paint.save();paint.translate(x,y);paint.scale(s,s);
-  const color=gate.matched?'#b9f89f':'#ffd868';
-  for(const side of [-1,1])rounded(side*198-4,-225,8,225,4,'#be895b',ink,2);
-  rounded(-203,-245,406,28,9,color,ink,3);
-  rounded(-40,-283,80,80,12,color,ink,3);
-  const lean=gate.move==='left'?-14:gate.move==='right'?14:0;
-  const squat=gate.move==='squat'?12:0;
-  paint.translate(0,-245);
-  oval(lean,-20+squat,5,5,ink);
-  line([[lean,-13+squat],[0,6+squat]],ink,5);
-  line([[-25,-8+squat],[lean,-10+squat],[26,-9+squat]],ink,4);
-  for(const side of [-1,1])line([[0,6+squat],[side*(squat?14:7),squat?17:15],[side*13,27]],ink,4);
+  const color=gate.matched?'#b9edac':'#ffce57';
+  // One pier-wide panel with the pose spanning the face, visible on approach.
+  rounded(-219,-251,438,252,12,color,ink,6);
+  rounded(-210,-242,420,234,8,gate.matched?'#409278':'#ffe39a',ink,2);
+  paint.translate(0,-128);
+  const tilt=gate.move==='left'?-.40:gate.move==='right'?.40:0;
+  const squat=gate.move==='squat';
+  paint.rotate(tilt);
+  paint.lineCap='round';paint.lineJoin='round';
+  const hip=squat?54:15, shoulder=squat?2:-48;
+  const headY=shoulder-31;
+  oval(0,headY,20,20,ink);
+  line([[0,shoulder],[0,hip]],ink,30);
+  for(const side of [-1,1]){
+    const wingTip=gate.move==='wings'?-87:squat?-4:-31;
+    line([[0,shoulder],[side*65,shoulder+9],[side*134,wingTip]],ink,16);
+    line([[0,hip],[side*(squat?59:28),squat?56:60],[side*(squat?65:46),99]],ink,20);
+  }
   paint.restore();
 }
 
@@ -764,6 +766,7 @@ function drawFlight(game, view, now) {
   paint.rotate(view.bank);
   paint.translate(-W/2,-H/2);
   const queue=[];
+  drawWaterSurface(project,view,now);
   drawHarborBoats(project,view,now);
   drawPier(view,project,queue,now);
   queueHarbor(queue,project,view,now);
@@ -778,21 +781,16 @@ function drawFlight(game, view, now) {
     paint.save();paint.translate(x,y);paint.scale(scale,scale);
     oval(0,0,36,29,'#fff5cc24','#254452',4);
     oval(0,0,36,29,'#fff5cc12','#ffd377',2);
-    paint.rotate(Math.sin(now*2)*.13);
-    shape([[-14,-9],[14,-9],[14,-3],[11,0],[14,3],[14,9],[-14,9],[-14,3],[-11,0],[-14,-3]],'#ffcf70',ink,1.6);
-    line([[7,-7],[7,-4]],'#aa6942',1);line([[7,0],[7,3]],'#aa6942',1);
-    for(const dx of [-5,-2,1])rounded(dx,-6,2,7,.5,'#fff3b6',ink,.5);
-    shape([[-8,-1],[3,-1],[1,6],[-6,6]],'#d96b4a',ink,.8);
-    line([[9,-3],[11,-3]],ink,.7);line([[9,1],[11,1]],ink,.7);
+    const ticket=harborSprites['fry-ticket'];
+    paint.rotate(Math.sin(now*2)*.05);
+    if(ticket)paint.drawImage(ticket,-28,-19,56,38);
     paint.restore();
   }]);
-  const index=game.npcIndex ?? 0;
-  const owner=game.npcs?.[index] ?? {lane:game.target,z:TRAY_Z,stock:3};
-  queue.push([owner.z,()=>drawOwner(game,project,now,owner,index)]);
-  const upcoming=game.npcs?.[index+1];
-  if(upcoming){
-    const opacity=limit((1900-(upcoming.z-view.z))/350,0,1);
-    if(opacity>0)queue.push([upcoming.z,()=>drawOwner(game,project,now,upcoming,index+1,opacity)]);
+  if(TRAY_Z-view.z>44)queue.push([TRAY_Z,()=>drawOwner(game,project,now)]);
+  for(let i=(game.npcIndex??0)+1;i<(game.npcs?.length??0);i++){
+    const z=game.npcs[i].z, distance=z-view.z;
+    if(distance>1800)break;
+    if(distance>44)queue.push([z,()=>drawOwner(game,project,now,i,limit((1800-distance)/300,0,1))]);
   }
   queue.sort((a,b)=>b[0]-a[0]);
   for(const [,draw] of queue)draw();

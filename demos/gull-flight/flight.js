@@ -463,14 +463,12 @@ function refreshCue() {
     cue(tr('拍两下翅膀'), key ? tr('按 W 或空格 · ')+game.flaps+'/2' : tr('张开双臂，上下扑动 · ')+game.flaps+'/2');
   } else if (game.phase === 'approach') {
     const turn = Math.sign(routeX(game.target)-game.x);
-    if (canPassStand()) {
-      cue(tr('拍翅飞过，或侧倾靠近游客'),key?tr('空格 / W · 拍翅升空'):tr('拍动双臂'));
+    if(!standInReach(game)){
+      cue(sightingText(game),tr('留意游客手里的薯条盒'));
     } else if (!isLinedUp(game)) {
-      cue(tr('向')+direction(turn)+tr('倾斜'),key ? sideKey(turn)+tr(' · 飞向薯条盒') : tr('上半身缓慢朝薯条倾斜'));
-    } else if(!key && TRAY_Z-game.z<=FOLD_DIVE_RANGE && !game.grabReady){
-      cue(tr('薯条盒亮了'),tr('下蹲接近，再张手握拳'));
+      cue(tr('向')+direction(turn)+tr('倾斜'),key ? sideKey(turn)+' · '+tr('另一侧按空格飞过') : tr('对准抢取 · 在另一侧拍翅飞过'));
     } else if (!game.ready) {
-      cue(tr('看准薯条'), tr('等薯条盒边缘亮起'));
+      cue(tr('看准薯条'), tr(key?'对准薯条盒即可自动接近':'下蹲下降'));
     } else if(!key){
       cue(game.grabReady?tr('张开手掌'):tr('下蹲下降'),
         game.grabReady?tr('张开手掌'):tr('滑翔至低空并对准薯条盒'));
@@ -542,11 +540,6 @@ function updateHorizontal(dt,speed) {
   game.lateralVelocity=dt>0?(game.x-previousX)/dt:0;
 }
 
-function canPassStand(){
-  return currentLevel===2 && game.phase==='approach' && game.ready &&
-    Math.abs(game.x-routeX(-game.target))<60;
-}
-
 function flap(triggeredAt=performance.now()) {
   if (!canAct()) return;
   if(game.phase==='levelSelect'){
@@ -580,16 +573,14 @@ function flap(triggeredAt=performance.now()) {
     boost();
     tone([[490,0,.12],[570,.075,.14]]);
   } else if (game.phase === 'approach') {
-    boost();
-    if(game.attack && game.phase==='approach'){beginChase(true);return;}
-    if(canPassStand()){
+    if(standInReach(game) && game.laneTarget===-game.target && Math.abs(game.x-routeX(-game.target))<=53){
       game.npcs[game.npcIndex].skipped=true;
       game.remaining=LEVELS[currentLevel].escape;
-      game.pendingGrab=game.palmReady=game.grabReady=false;
-      motion.gripTracks.clear();
       setPhase('chase');
       refreshCue();
     }
+    boost();
+    if(game.attack && game.phase==='approach'){beginChase(true);return;}
   } else if (game.phase === 'grab') {
     boost();
     beginChase();
@@ -901,6 +892,7 @@ function updateFlight(dt) {
     advanceFlightHeight(game,dt,folded);
     refreshCue();
     game.z = Math.min(APPROACH_LIMIT,game.z+flightSpeed(game)*dt);
+    if(from.z<TRAY_Z-FOLD_DIVE_RANGE && standInReach(game))game.cartonLitAt=game.routeTime;
     game.approachVelocity=dt>0?(game.z-from.z)/dt:0;
     resolveObstacleCrossings(from,{z:game.z,x:game.x,flightHeight:game.flightHeight},previousRouteTime,game.routeTime);
     if(game.phase==='result')return;
@@ -945,7 +937,7 @@ function updateFlight(dt) {
     const next=game.npcs[game.npcIndex+1];
     if(next && game.z>=next.z-650){
       game.npcIndex++;game.target=next.lane;game.blocked=next.lane;
-      TRAY_Z=next.z;APPROACH_LIMIT=TRAY_Z-293;game.ready=false;game.grabReady=false;
+      game.cartonLitAt=null;TRAY_Z=next.z;APPROACH_LIMIT=TRAY_Z-293;game.ready=false;game.grabReady=false;
       game.palmReady=false;game.pendingGrab=false;game.attack=null;
       setPhase('approach');refreshCue();
     }
@@ -1136,6 +1128,12 @@ function trackMotion(pose, now) {
       if(practice.centered && motion.steerDirection===(action==='left'?-1:1))practiceInput(action,now);
       return;
     }
+    if(action==='glide'){
+      const drop=(pose.shoulderY-neutral.shoulderY)/neutral.torso;
+      if(drop<=BODY_INPUT.squatRelease)practice.centered=true;
+      if(practice.centered && drop>BODY_INPUT.squatEnter)practiceInput(action,now);
+      return;
+    }
     if(action!=='flap')return;
   }
   if(game.phase!=='handPractice')updateLeanControl(pose,now);
@@ -1241,6 +1239,7 @@ const PRACTICE_STEPS=[
   {action:'flap',goal:3,title:'拍动双臂',help:'请让两侧手肘入镜，再上下拍动双臂'},
   {action:'left',goal:1,title:'向左侧倾',help:'先站直，再向左侧倾并保持片刻'},
   {action:'right',goal:1,title:'向右侧倾',help:'先站直，再向右侧倾并保持片刻'},
+  {action:'glide',goal:1,title:'下蹲下降',help:'先站直，再轻轻下蹲。'},
   {action:'grab',goal:2,title:'快抢薯条！',help:'双手反复张开、握拳，抢夺薯条。'}
 ];
 let practice=null;
@@ -1260,7 +1259,7 @@ function enterPracticeStep(now){
   const {action}=PRACTICE_STEPS[practice.index];
   practice.state='DEMONSTRATE';
   $('handSchool').dataset.step=action;
-  $('practiceFlightArt').innerHTML=gestureIllustration(action==='grab'?'palm':action==='flap'?'flap':'lean');
+  $('practiceFlightArt').innerHTML=gestureIllustration(action);
   practice.state='WAITING_FOR_INPUT';
   showPractice(now);
 }

@@ -1,6 +1,9 @@
 'use strict';
 const signArt=new Image();signArt.src='assets/no-seagulls.svg';
 const OBSTACLE_TYPES={
+ deckBox:{action:'lean',width:84,top:66,sprite:'crate_fish_wood'},
+ flowers:{action:'lean',width:94,top:66,sprite:'planter_yellow_flowers'},
+ pottedCrate:{action:'lean',width:60,top:75,sprite:'plant_on_crate'},
  crates:{action:'flap',width:430},highCrates:{action:'flap',width:430},
  sign:{action:'lean',width:104},umbrella:{action:'lean',width:150},
  bunting:{action:'lean',width:180},restaurant:{action:'lean',width:125},
@@ -37,6 +40,7 @@ function obstacleCollision(o,g,time){
  const type=OBSTACLE_TYPES[o.kind];
  const height=g.flightHeight??g.height??105;
  const dx=g.x-obstacleX(o,time,g.z);
+ if(type.sprite)return Math.abs(dx)<type.width/2+12 && height<type.top+7;
  if(type.action==='flap')return height<(o.kind==='highCrates'?190:145);
  if(o.kind==='gull')return Math.abs(dx)<type.width/2+16&&height>82&&height<205;
  if(o.kind==='cart'&&height>=FLIGHT_HEIGHTS[2]-25)return false;

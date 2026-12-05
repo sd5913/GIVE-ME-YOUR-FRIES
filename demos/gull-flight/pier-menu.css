@@ -75,3 +75,12 @@ html:lang(zh) #pierHelp [lang=en],html:lang(en) #pierHelp [lang=zh]{display:none
   position:relative;left:auto;top:auto;width:100%;transform:none;scale:.96;visibility:visible
 }
 #levelSelect[data-selected] .level-cards :is(#levelCard1,#levelCard2,#levelCard3).selected {scale:1}
+
+/* In route selection the title and language switch occupy adjacent grid cells. */
+#stage[data-phase=levelSelect] .chrome {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:clamp(6px,1vw,18px)}
+#stage[data-phase=levelSelect] .tools {display:contents}
+#stage[data-phase=levelSelect] #welcomeLanguage {position:static;justify-self:start}
+@media(max-width:530px){
+  #stage[data-phase=levelSelect] .chrome {grid-template-columns:1fr auto auto}
+  #stage[data-phase=levelSelect] .wordmark {grid-column:1/-1}
+}
