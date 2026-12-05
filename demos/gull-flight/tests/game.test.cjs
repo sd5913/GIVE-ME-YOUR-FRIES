@@ -675,3 +675,27 @@ assert.equal(run('selectedLevel'),3);assert.equal(run('selectionCountdown'),0);
 run('for(let t=20900;t<21200;t+=50)menuPose(0,-.5,t);menuPose(0,.2,21200);menuPose(0,-.5,21250)');
 assert.equal(run('selectedLevel'),3);assert.equal(run('selectionCountdown'),3);
 console.log('PASS: full load bypasses final stand and banks twelve; two right leans select level three, fresh centered flap confirms.');
+
+// Every stand uses the same camera exit, including the unlockable cove stand.
+for (const level of [1,2,3]) {
+ const count=run(`LEVELS[${level}].targets.length + Number(Boolean(LEVELS[${level}].bonusStand))`);
+ for (let i=0;i<count;i++) {
+  run(`currentLevel=${level};beginRound('body',true);trackingPaused=false;
+   if(LEVELS[currentLevel].bonusStand)game.npcs.push({...LEVELS[currentLevel].bonusStand,stolen:0});
+   game.npcIndex=${i};TRAY_Z=game.npcs[game.npcIndex].z;game.z=TRAY_Z-105;
+   latestPose=null;motion=makeMotion();neutral={lift:0,shoulderAngle:0};
+   beginGrab();collectFry();game.obstacles=[];
+   function wing(a,b,t){trackMotion({span:1.85,bothOut:.86,lift:(a+b)/2,
+    shoulderAngle:0,headAngle:null,elbowLiftA:a,elbowLiftB:b},t)}
+   wing(0,0,10100);wing(.3,0,10160);wing(0,0,10220);
+   wing(0,0,10280);wing(0,0,10340);`);
+  assert.equal(run('game.phase'),'grab');
+  run('wing(.3,.3,10400);wing(0,0,10800)'); // No flap across a tracking gap.
+  assert.equal(run('game.phase'),'grab');
+  run('wing(.3,.3,10860);game.attack.elapsed=game.attack.duration-.01;wing(0,0,10920);updateAttack(.04)');
+  assert.equal(run('game.phase'),'chase');
+  assert.equal(run('game.carry'),1);
+  assert.equal(run('game.npcs[game.npcIndex].escaped'),true);
+ }
+}
+console.log('PASS: post-grab bilateral flap at every stand in all three levels, including bonus stand and warning deadline.');

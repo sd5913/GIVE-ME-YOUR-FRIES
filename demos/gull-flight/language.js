@@ -1,5 +1,6 @@
 'use strict';
 const english = {
+  "展开双臂，或拍一下翅膀逃跑":"Spread your arms or flap once to escape","张手再抓，展臂或拍翅逃跑":"Open to grab again · spread or flap to escape",
   "极光海湾":"Aurora Cove","守灯人的薯条摊开了！":"Lantern keeper’s fry stand unlocked!","先收回双臂":"Bring your arms in first","先站直，再下蹲":"Stand tall, then crouch","先回正，再侧倾":"Center yourself, then lean","夜市长廊":"Night Market Promenade","模仿剪影，保持片刻":"Copy the silhouette and hold briefly","动作吻合！":"Pose matched!","下一扇门再试！":"Try the next pose!","动作门":"Pose gates",
   "拍翅飞过，或侧倾靠近游客":"Flap to pass, or steer toward the visitor",
   "薯条盒亮了":"Watch the fries!","下蹲接近，再张手握拳":"Squat to approach, then open and close your hand",

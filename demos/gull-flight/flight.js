@@ -22,7 +22,7 @@ const ATTACK_CHARGE = 2.3;
 let MAX_FRIES = 3;
 const TRACKING_GRACE = 320;
 const CALIBRATION_MS = 2000;
-const STAND_ESCAPE={restOut:.53,restSpan:1.35,openOut:.72,openSpan:1.65,restMs:65,holdMs:160,maxGapMs:240};
+const STAND_ESCAPE={outTravel:.14,spanTravel:.24,flapTravel:.16,holdMs:100,maxGapMs:240};
 const BODY_INPUT = Object.freeze({escapeSpan:1.5,escapeOut:.60,escapeMs:100,grabGuardMs:80,
   squatEnter:.20,squatRelease:.10,menuSpan:1.15,menuTravel:.13,menuCenterMs:160,
   handGraceMs:900,handConfirmMs:33,flapSpan:1.25,flapTravel:.16,flapCooldownMs:120});
@@ -96,7 +96,7 @@ let bodyLesson=null;
 
 function makeMotion() {
   return {lean:0, leanAt:null, raised:false, open:false,
-    escapeAt:null, escapeRestAt:null, escapeArmed:false, hand:null, gripTracks:new Map(), handStatus:'', candidate:null, candidateAt:0,
+    escapeAt:null, escapeBase:null, escapeLow:null, escapePeak:null, hand:null, gripTracks:new Map(), handStatus:'', candidate:null, candidateAt:0,
     handSeenAt:-Infinity, handSampleAt:-Infinity, handCrop:null,
     lastGrabAt:-Infinity,poseAt:null,
     steerDirection:0,leanCandidate:0,leanCandidateAt:0,selectionArmed:true,
@@ -479,12 +479,12 @@ function refreshCue() {
   } else if (game.phase === 'dive') {
     cue(key?tr('自动接近游客'):tr('张开手掌'),key?tr('自动接近薯条盒'):tr('接近期间握拳也会被记住'));
   } else if (game.phase === 'grab') {
-    const escape = key ? tr('空格 / W · 向上飞走，躲开游客') : tr('双臂展开，向上逃跑');
-    if (game.carry >= MAX_FRIES) cue(tr('展翅逃跑'),escape);
+    const escape = key ? tr('空格 / W · 向上飞走，躲开游客') : tr('展开双臂，或拍一下翅膀逃跑');
+    if (game.carry >= MAX_FRIES || !game.npcs[game.npcIndex].stock) cue(tr('展翅逃跑'),escape);
     else if (game.clawOpen) cue(key ? tr('鸟爪抓取中') : tr('握拳抓取'),key ? tr('每按一次 E 抓一根') : motion.handStatus || tr('握紧刚才伸出的那只手'));
     else cue(key ? (game.carry ? tr('再抢一根，还是逃？') : tr('抢薯条！')) : tr('张开手掌'),key
       ? tr('E 抓一根 · ')+escape
-      : game.carry ? tr('张开手掌继续抓取，或展翅逃跑')
+      : game.carry ? tr('张手再抓，展臂或拍翅逃跑')
         : motion.handStatus || tr('双手反复张开、握拳，抢夺薯条。'));
   } else if (game.phase === 'chase') {
     const poseGate=nextPoseGate(game);
@@ -645,6 +645,7 @@ function collectFry(){
   if(bodyLesson)lessonStep(4);
   motion.lastGrabAt=performance.now();
   resetStandEscape();
+  if(Number.isFinite(latestPose?.bothOut) && Number.isFinite(latestPose.span) && motion.lastGrabAt-lastValidAt<=STAND_ESCAPE.maxGapMs)motion.escapeBase=latestPose;
   tone([[740,0,.085],[1050,.06,.11]]);
   refreshCue();
   updateHUD();
@@ -701,7 +702,7 @@ function beginChase(confirmedSpread=false) {
 function updateAttack(dt) {
   if (!game.attack || game.attack.resolved) return;
   game.attack.elapsed += dt;
-  const escaped = game.phase === 'chase' && game.elapsed>=.16;
+  const escaped = game.phase === 'chase';
   if (game.attack.elapsed < (game.attack.duration ?? ATTACK_NOTICE+ATTACK_CHARGE) && !escaped) return;
   game.attack.resolved = true;
   if (escaped) {
@@ -1077,6 +1078,8 @@ function readPose(points, aspect) {
   const elbowA = points[13], elbowB = points[14];
   pose.span = Math.abs(elbowA.x-elbowB.x)*aspect/shoulders;
   pose.lift = (shoulderY-(elbowA.y+elbowB.y)*.5)/torso;
+  pose.elbowLiftA=(left.y-elbowA.y)/torso;
+  pose.elbowLiftB=(right.y-elbowB.y)/torso;
   pose.bothOut = Math.min((elbowA.x-shoulderX)*orientation,(shoulderX-elbowB.x)*orientation)*aspect/shoulders;
   return pose;
 }
@@ -1137,22 +1140,31 @@ function updateLeanControl(pose,now){
 
 function resetStandEscape(){
   motion.escapeAt=null;
-  motion.escapeRestAt=null;
-  motion.escapeArmed=false;
+  motion.escapeBase=motion.escapeLow=motion.escapePeak=null;
 }
 
 function trackStandEscape(pose,now){
-  if(pose.bothOut<STAND_ESCAPE.restOut || pose.span<STAND_ESCAPE.restSpan){
-    motion.escapeRestAt??=now;
-    if(now-motion.escapeRestAt>=STAND_ESCAPE.restMs)motion.escapeArmed=true;
-  }else motion.escapeRestAt=null;
-  if(!motion.escapeArmed || now-motion.lastGrabAt<BODY_INPUT.grabGuardMs ||
-      pose.bothOut<STAND_ESCAPE.openOut || pose.span<STAND_ESCAPE.openSpan){
-    motion.escapeAt=null;
-    return;
-  }
-  motion.escapeAt??=now;
-  if(now-motion.escapeAt>=STAND_ESCAPE.holdMs){
+  // Measure opening from the player's observed grabbing position.
+  if(!motion.escapeBase || pose.bothOut<motion.escapeBase.bothOut)motion.escapeBase=pose;
+  const opened=pose.bothOut>=BODY_INPUT.escapeOut && pose.span>=BODY_INPUT.escapeSpan &&
+    (pose.bothOut-motion.escapeBase.bothOut>=STAND_ESCAPE.outTravel ||
+     pose.span-motion.escapeBase.span>=STAND_ESCAPE.spanTravel);
+  if(opened)motion.escapeAt??=now;
+  else motion.escapeAt=null;
+
+  // Already spread? A fresh bilateral upstroke followed by a downstroke
+  // also counts. Each elbow is measured relative to its own shoulder.
+  let flapped=false;
+  if(pose.span>BODY_INPUT.flapSpan && Number.isFinite(pose.elbowLiftA) && Number.isFinite(pose.elbowLiftB)){
+    const low=motion.escapeLow;
+    if(!low || pose.lift<low.lift)motion.escapeLow=pose;
+    else if(Math.min(pose.elbowLiftA-low.elbowLiftA,pose.elbowLiftB-low.elbowLiftB)>=STAND_ESCAPE.flapTravel &&
+            (!motion.escapePeak || pose.lift>motion.escapePeak.lift))motion.escapePeak=pose;
+    const peak=motion.escapePeak;
+    flapped=peak && Math.min(peak.elbowLiftA-pose.elbowLiftA,peak.elbowLiftB-pose.elbowLiftB)>=STAND_ESCAPE.flapTravel;
+  }else motion.escapeLow=motion.escapePeak=null;
+  if(now-motion.lastGrabAt<BODY_INPUT.grabGuardMs)return;
+  if(flapped || (motion.escapeAt!=null && now-motion.escapeAt>=STAND_ESCAPE.holdMs)){
     setFlightHeight(game,2);
     beginChase(true);
   }
@@ -1221,6 +1233,10 @@ function trackMotion(pose, now) {
   inputSpread = limit((pose.span-1.06)/.7,0,1);
   const relativeLift=pose.lift-(neutral.lift ?? -.27);
   inputLift = limit(relativeLift*1.6,-1,1);
+  if(game.phase==='grab' || (game.phase==='approach' && game.attack)){
+    trackStandEscape(pose,now);
+    return;
+  }
   if(game.descendInput){
     motion.raised=false;motion.flapLow=motion.flapPeak=null;
     motion.currentAction='下蹲下降';
@@ -1262,10 +1278,6 @@ function trackMotion(pose, now) {
     return;
   }
 
-  if(game.phase==='grab' || (game.phase==='approach' && game.attack)){
-    trackStandEscape(pose,now);
-    return;
-  }
   if (['handPractice','launch','approach','chase'].includes(game.phase) && pose.span>BODY_INPUT.flapSpan) {
     motion.flapPeak ??= pose.lift;
     motion.flapLow ??= pose.lift;
