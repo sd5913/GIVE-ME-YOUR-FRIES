@@ -2,7 +2,7 @@
 // Fixed routes are authored by gaps. A new leg starts after each fry stand.
 const RUNNER = {
   spawnDistance: Infinity, // Both short routes are instantiated once at round start.
-  renderDistance: 2100, fadeDistance: 340, visibleCount: 3, reactionSeconds: 3,
+  renderDistance: 3200, fadeDistance: 420, previewDistance: 2200, reactionSeconds: 3,
   exitOffset: 25, depth: 58,
   1: {firstDelay: 2, minGap: 450, maxGap: 520},
   2: {firstDelay: 2, minGap: 400, maxGap: 460}
@@ -35,12 +35,17 @@ const LEVELS={
      [450,'cart',1],[410,'sign',-1],[430,'crates',0],[435,'sign',-1]])
  ]}
 ,
- 3:{end:9200,capacity:9,escape:65,gates:[],targets:[
+ 3:{end:13300,capacity:9,escape:65,gates:[],targets:[
    {name:'Ferry passenger / 夜渡游客',z:940,lane:1,stock:3,warning:5.5},
-   {name:'Night fisher / 夜钓客',z:4350,lane:-1,stock:4,warning:5.1}
- ],bonusStand:{name:'Lantern keeper / 守灯人',z:7700,lane:1,stock:4,warning:4.9},
- obstacles:[{z:2560,kind:'crates',lane:0},{z:5400,kind:'umbrella',lane:1},{z:8560,kind:'sign',lane:-1}],poses:[
-   {z:1880,move:'left'},{z:3540,move:'squat'},{z:6350,move:'right'},{z:7040,move:'wings'}
+   {name:'Night fisher / 夜钓客',z:5200,lane:-1,stock:4,warning:5.1}
+ ],bonusStand:{name:'Lantern keeper / 守灯人',z:10150,lane:1,stock:4,warning:4.9},
+ obstacles:[
+   {z:1700,kind:'crates',lane:0},{z:3300,kind:'umbrella',lane:1},
+   {z:4100,kind:'cart',lane:-1},{z:6000,kind:'highCrates',lane:0},
+   {z:7600,kind:'restaurant',lane:-1},{z:10950,kind:'bunting',lane:1},
+   {z:11750,kind:'gull',lane:0},{z:12550,kind:'sign',lane:-1}
+ ],poses:[
+   {z:2500,move:'left'},{z:6800,move:'squat'},{z:8400,move:'right'},{z:9200,move:'wings'}
  ]}
 };
 // Extra night-market legs alternate obstacles with clear stretches around each stall.

@@ -125,6 +125,8 @@ function prepareRouteObstacles(g){
 }
 function upcomingObstacle(g){
  const next=g.obstacles?.find(o=>!o.passed && o.z>=g.z-OBSTACLE_DEPTH);
+ const wall=g.phase==='chase' && nextPoseGate(g);
+ if(wall && next && wall.z<next.z)return;
  if(next && next.z-g.z-OBSTACLE_DEPTH<=worldSpeed(g)*OBSTACLE_REACTION_SECONDS &&
     (g.phase!=='approach'||next.z<=APPROACH_LIMIT))return next;
 }

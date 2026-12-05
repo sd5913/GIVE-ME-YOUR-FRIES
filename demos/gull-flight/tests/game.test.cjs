@@ -633,3 +633,16 @@ for(const kind of ['deckBox','flowers','pottedCrate']){
   }
 }
 console.log('PASS: deck props intercept low flight; changing lanes or climbing clears them.');
+
+// A fourth obstacle inside the sightline must already be in the draw queue.
+assert.deepEqual(Array.from(run(`(()=>{
+  const obstacles=[800,1400,2100,2700].map(z=>({kind:'crates',lane:0,z}));
+  const queue=[];
+  queueRunnerObstacles(queue,{phase:'chase',z:0,obstacles},null,{z:0});
+  return queue.map(entry=>entry[0]);
+})()`)),[800,1400,2100,2700]);
+const coveEvents=Array.from(run(`[...LEVELS[3].obstacles,...LEVELS[3].poses,
+ ...LEVELS[3].targets,LEVELS[3].bonusStand].map(e=>e.z).sort((a,b)=>a-b)`));
+for(let i=1;i<coveEvents.length;i++)assert(coveEvents[i]-coveEvents[i-1]>=750);
+assert(run('RUNNER.previewDistance-250>5*FLIGHT_TUNING[2].max'));
+console.log('PASS: distant obstacles survive depth sorting, readable preview precedes action cues, and cove encounters are spaced.');

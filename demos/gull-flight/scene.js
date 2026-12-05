@@ -493,10 +493,7 @@ function queueRunnerObstacles(queue,game,project,view){
     const obstacle=route[i],distance=obstacle.z-view.z;
     if(distance<=44)continue;
     if(distance>RUNNER.renderDistance)break;
-    // Reveal the next silhouette gradually as the oldest one leaves the view.
-    const retiring=route[i-RUNNER.visibleCount];
-    const rankFade=retiring?limit((view.z+145-retiring.z)/100,0,1):1;
-    const alpha=rankFade*limit((RUNNER.renderDistance-distance)/RUNNER.fadeDistance,0,1);
+    const alpha=limit((RUNNER.renderDistance-distance)/RUNNER.fadeDistance,0,1);
     if(alpha<=0)continue;
     queue.push([obstacle.z,()=>{
       paint.save();paint.globalAlpha*=alpha;
@@ -505,6 +502,33 @@ function queueRunnerObstacles(queue,game,project,view){
     }]);
   }
 }
+// Keep the nearest hazard readable even behind a visitor or a pose wall.
+function drawObstacleLookahead(game,view,project){
+  if(!['launch','approach','dive','grab','chase'].includes(game.phase))return;
+  const obstacle=game.obstacles?.find(o=>!o.passed && o.z>game.z+OBSTACLE_DEPTH);
+  if(!obstacle)return;
+  const distance=obstacle.z-view.z;
+  if(distance>RUNNER.previewDistance || distance<220)return;
+  const wall=game.poseGates?.find(w=>!w.passed && w.z>game.z);
+  if(wall && wall.z<obstacle.z)return;
+  const [x,y,scale]=project(obstacleX(obstacle,game.routeTime,game.z),0,obstacle.z);
+  const top=OBSTACLE_TYPES[obstacle.kind].top??240;
+  const base=y-top*scale;
+  const label=tr(obstacleNames[obstacle.kind]);
+  paint.save();
+  paint.globalAlpha*=limit((RUNNER.previewDistance-distance)/250,0,1)*limit((distance-220)/140,0,1);
+  paint.font='bold 22px system-ui, sans-serif';
+  const width=paint.measureText(label).width+30;
+  const tagY=base-34;
+  rounded(x-width/2,tagY-16,width,32,14,ink,'#ffda80',2);
+  textAt(label,x,tagY,21,'#fff4d4');
+  line([[x,tagY+16],[x,base-3]],'#ffda80',2);
+  paint.restore();
+}
+const obstacleNames={
+  deckBox:'木箱',flowers:'花箱',pottedCrate:'盆栽',crates:'箱排',highCrates:'高箱堆',
+  sign:'禁鸥牌',umbrella:'遮阳伞',bunting:'彩旗绳',restaurant:'餐厅招牌',cart:'移动餐车',gull:'竞争海鸥'
+};
 function drawRunnerObstacle(game,project,obstacle,focused){
     const prop=OBSTACLE_TYPES[obstacle.kind];
     if(prop.sprite){
@@ -764,8 +788,8 @@ function drawPoseGate(gate,project){
   paint.save();paint.translate(x,y);paint.scale(s,s);
   const color=gate.matched?'#b9edac':'#ffce57';
   // One pier-wide panel with the pose spanning the face, visible on approach.
-  rounded(-219,-251,438,252,12,color,ink,6);
-  rounded(-210,-242,420,234,8,gate.matched?'#409278':'#ffe39a',ink,2);
+  rounded(-219,-251,438,252,12,'#17345144',color,6);
+  rounded(-210,-242,420,234,8,gate.matched?'#40927866':'#ffe39a77',ink,2);
   paint.translate(0,-128);
   const tilt=gate.move==='left'?-.40:gate.move==='right'?.40:0;
   const squat=gate.move==='squat';
@@ -804,8 +828,16 @@ function drawFlight(game, view, now) {
   queue.push([NEST_Z,()=>drawNest(game,project,now)]);
   if(currentLevel===2)for(const z of marketSites)queue.push([z,()=>drawMarketStalls(project,view,game,z)]);
   queueRunnerObstacles(queue,game,project,view);
-  const poseGate=nextPoseGate(game);
-  if(poseGate && poseGate.z>view.z+45)queue.push([poseGate.z,()=>drawPoseGate(poseGate,project)]);
+  for(const wall of game.poseGates||[]){
+    const distance=wall.z-view.z;
+    if(wall.passed || distance<=45 || distance>=RUNNER.renderDistance)continue;
+    queue.push([wall.z,()=>{
+      paint.save();
+      paint.globalAlpha*=limit((RUNNER.renderDistance-distance)/RUNNER.fadeDistance,0,1);
+      drawPoseGate(wall,project);
+      paint.restore();
+    }]);
+  }
   const gate=nextGate(game);
   if(gate)queue.push([gate.z,()=>{
     const [x,y,scale]=project(routeX(gate.lane),FLIGHT_HEIGHTS[gate.band],gate.z);
@@ -825,6 +857,7 @@ function drawFlight(game, view, now) {
   }
   queue.sort((a,b)=>b[0]-a[0]);
   for(const [,draw] of queue)draw();
+  drawObstacleLookahead(game,view,project);
   paint.restore();
 
   if (view.speed > .26) {
