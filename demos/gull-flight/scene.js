@@ -74,7 +74,38 @@ function mixGradient(y1, y2, first, last) {
   return gradient;
 }
 
+function drawAuroraCove(horizon,cameraX,now){
+  paint.fillStyle=mixGradient(0,horizon,'#121831','#394c71');
+  paint.fillRect(0,0,W,horizon+1);
+  for(let i=0;i<64;i++){
+    const x=(i*137+19)%W-cameraX*.05,y=(i*i*17+9)%185;
+    oval(x,y,i%5===0?1.8:1,1.3,'#faf1d3');
+  }
+  for(let band=0;band<2;band++){
+    const top=[],bottom=[];
+    for(let x=-60;x<=W+60;x+=40){
+      const phase=x/195+now*.13+band;
+      const y=88+band*38+Math.sin(phase)*20-x*.028;
+      top.push([x,y]);bottom.push([x,y+12+9*Math.sin(phase*1.6)]);
+    }
+    shape(top.concat(bottom.reverse()),band?'#86b7ef61':'#67e6c789');
+  }
+  oval(957-cameraX*.12,79,28,28,'#fff2ca');
+  const ridge=[[-40,horizon+3]];
+  for(let x=-40;x<W+80;x+=48){
+    const peak=28+Math.abs(Math.sin(x*.0085))*48+Math.sin(x*.067)*12;
+    ridge.push([x-cameraX*.12,horizon-peak]);
+  }
+  ridge.push([W+80,horizon+3]);shape(ridge,'#243749');
+  paint.fillStyle=mixGradient(horizon,H,'#305669','#122b42');
+  paint.fillRect(0,horizon,W,H-horizon);
+  for(let i=0;i<12;i++){
+    const x=957-cameraX*.12+Math.sin(i*5+now*.48)*i*2,y=horizon+5+i*i;
+    line([[x-i-4,y],[x+i+4,y]],'#fff1c152',2);
+  }
+}
 function drawCoast(horizon, cameraX, now) {
+  if(currentLevel===3)return drawAuroraCove(horizon,cameraX,now);
   const market=currentLevel===2;
   paint.fillStyle = market?mixGradient(0,horizon,'#615478','#ffbb8e'):mixGradient(0,horizon,'#73c7df','#daede5');
   paint.fillRect(0,0,W,H);
@@ -130,7 +161,7 @@ function drawPier(view, project, queue, now) {
   ];
   if (start >= end) return;
   shape(deck(-252,252,start,end,-12),'#275d70a8');
-  shape(deck(-248,248,start,end),(currentLevel===2?mixGradient(265,H,'#caa58d','#936d69'):mixGradient(265,H,'#f6cc99','#d99965')),ink,4);
+  shape(deck(-248,248,start,end),(currentLevel===3?mixGradient(265,H,'#817b95','#4d536e'):currentLevel===2?mixGradient(265,H,'#caa58d','#936d69'):mixGradient(265,H,'#f6cc99','#d99965')),ink,4);
   // Keep every joint and grain mark attached to its plank as the camera moves.
   const washes = ['#fff0c326','#b8795019','#ffd7a12e','#a5654210'];
   for (let row=0,z=end; z>start; row++,z-=52) {
@@ -767,7 +798,7 @@ function drawFlight(game, view, now) {
   paint.translate(-W/2,-H/2);
   const queue=[];
   drawWaterSurface(project,view,now);
-  drawHarborBoats(project,view,now);
+  if(currentLevel!==3)drawHarborBoats(project,view,now);
   drawPier(view,project,queue,now);
   queueHarbor(queue,project,view,now);
   queue.push([NEST_Z,()=>drawNest(game,project,now)]);

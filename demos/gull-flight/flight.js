@@ -357,7 +357,7 @@ function updateHUD() {
   $('levelLabel').textContent=tr('关卡')+' 0'+currentLevel;
   $('capacity').textContent=' / '+MAX_FRIES;
   $('routeProgress').value=limit(game.z/NEST_Z*100,0,100);
-  const zone=currentLevel===3?'海鸥模仿秀':currentLevel===2 && game.z>=8000 && game.z<21000?'夜市长廊':currentLevel===1?'飞行学校':game.z<800?'起飞区':game.z<2100?'游客区':game.z<3800?'野餐区':game.z<5600?'美食街':'回巢航线';
+  const zone=currentLevel===3?'极光海湾':currentLevel===2 && game.z>=8000 && game.z<21000?'夜市长廊':currentLevel===1?'飞行学校':game.z<800?'起飞区':game.z<2100?'游客区':game.z<3800?'野餐区':game.z<5600?'美食街':'回巢航线';
   $('zoneLabel').textContent=tr(zone)+'  ·  '+tr('航速')+' '+Math.round(worldSpeed(game));
   const wanted=currentLevel===2?Math.min(5,Math.ceil(game.carry/2.4)):0;
   if(wanted>(game.wanted||0))tone([[220+wanted*90,0,.1],[300+wanted*90,.12,.1]]);
@@ -489,7 +489,7 @@ function refreshCue() {
     const poseGate=nextPoseGate(game);
     if(poseGate){
       const [action,keys]=poseMoves[poseGate.move];
-      cue(tr(poseGate.matched?'动作吻合！':action),key?keys:tr('模仿剪影，保持片刻'));
+      cue(tr(poseGate.matched?'动作吻合！':action),key?keys:tr(poseGate.armed?'模仿剪影，保持片刻':poseGate.move==='wings'?'先收回双臂':poseGate.move==='squat'?'先站直，再下蹲':'先回正，再侧倾'));
       return;
     }
     if(gate && (!hazard || gate.z<=hazard.z)){
@@ -794,22 +794,60 @@ const poseMoves={
 function nextPoseGate(g){
   return g.poseGates?.find(gate=>!gate.passed && gate.z-g.z<=740);
 }
+// Only distinct observations can establish rest and then a deliberate pose.
+const WALL_INPUT={restMs:80,holdMs:200,maxGapMs:240};
+function wallSignal(move){
+  if(mode==='keyboard'){
+    const keys={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],squat:['KeyS','ArrowDown'],wings:['KeyW','Space']};
+    return keys[move].some(key=>heldKeys.has(key))?'active':'rest';
+  }
+  const p=latestPose;
+  if(!neutral || !p || p.span==null)return 'lost';
+  if(move==='squat'){
+    const drop=(p.shoulderY-neutral.shoulderY)/neutral.torso;
+    return drop>BODY_INPUT.squatEnter?'active':drop<=BODY_INPUT.squatRelease?'rest':'between';
+  }
+  if(move==='wings'){
+    if(p.bothOut>BODY_INPUT.escapeOut && p.span>BODY_INPUT.escapeSpan)return 'active';
+    return p.span<BODY_INPUT.escapeSpan-.18?'rest':'between';
+  }
+  if(Math.abs(p.shoulderAngle-neutral.shoulderAngle)<=LEAN_CONTROL.flightNeutral)return 'rest';
+  return motion.steerDirection===(move==='left'?-1:1)?'active':'between';
+}
 function updatePoseGate(dt){
   const gate=nextPoseGate(game);
   if(!gate)return;
-  if(!gate.matched){
+  if(!gate.matched && game.z<=gate.z){
     const key=mode==='keyboard';
-    const matches=key ? {
-      left:heldKeys.has('KeyA')||heldKeys.has('ArrowLeft'),right:heldKeys.has('KeyD')||heldKeys.has('ArrowRight'),
-      squat:heldKeys.has('KeyS')||heldKeys.has('ArrowDown'),wings:heldKeys.has('KeyW')||heldKeys.has('Space')
-    } : {left:motion.steerDirection<0,right:motion.steerDirection>0,squat:game.descendInput,
-      wings:latestPose?.bothOut>BODY_INPUT.escapeOut && latestPose?.span>BODY_INPUT.escapeSpan};
-    const fresh=key || (latestPose && performance.now()-lastValidAt<=TRACKING_GRACE);
-    gate.hold=fresh && matches[gate.move] ? gate.hold+dt : 0;
-    if(gate.hold>=.24){gate.matched=true;tone([[740,0,.1],[960,.1,.13]]);}
+    const t=key?(gate.keyClock=(gate.keyClock??0)+dt*1000):lastValidAt;
+    const signal=wallSignal(gate.move);
+    if(signal==='lost' || (!key && performance.now()-t>WALL_INPUT.maxGapMs) ||
+       t-gate.sampleAt>WALL_INPUT.maxGapMs){
+      gate.armed=false;gate.restAt=gate.activeAt=null;
+    }
+    if(signal!=='lost' && (key || performance.now()-t<=WALL_INPUT.maxGapMs) && t!==gate.sampleAt){
+      gate.sampleAt=t;
+      if(signal==='rest'){
+        gate.restAt??=t;
+        if(t-gate.restAt>=WALL_INPUT.restMs)gate.armed=true;
+      }else gate.restAt=null;
+      if(signal==='active' && gate.armed){
+        gate.activeAt??=t;
+        if(t-gate.activeAt>=WALL_INPUT.holdMs){
+          gate.matched=true;tone([[740,0,.1],[960,.1,.13]]);
+          const stand=LEVELS[currentLevel].bonusStand;
+          if(stand && !game.bonusStandOpen){
+            game.bonusStandOpen=true;
+            game.npcs.push({...stand,stolen:0,attack:null,escaped:false,skipped:false});
+            game.feedback=tr('守灯人的薯条摊开了！');game.feedbackTime=2;
+          }
+        }
+      }else gate.activeAt=null;
+    }
   }
   if(game.z>=gate.z){
     gate.passed=true;
+    if(game.feedbackTime>0 && gate.matched)return;
     game.feedback=tr(gate.matched?'动作吻合！':'下一扇门再试！');
     game.feedbackTime=1.1;
   }

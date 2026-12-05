@@ -35,10 +35,12 @@ const LEVELS={
      [450,'cart',1],[410,'sign',-1],[430,'crates',0],[435,'sign',-1]])
  ]}
 ,
- 3:{end:6100,capacity:4,escape:45,gates:[],targets:[
-   {name:'Dance captain / 领舞游客',z:940,lane:1,stock:4,warning:5.5}
- ],obstacles:[],poses:[
-   {z:2100,move:'left'},{z:3100,move:'squat'},{z:4150,move:'right'},{z:5100,move:'wings'}
+ 3:{end:9200,capacity:9,escape:65,gates:[],targets:[
+   {name:'Ferry passenger / 夜渡游客',z:940,lane:1,stock:3,warning:5.5},
+   {name:'Night fisher / 夜钓客',z:4350,lane:-1,stock:4,warning:5.1}
+ ],bonusStand:{name:'Lantern keeper / 守灯人',z:7700,lane:1,stock:4,warning:4.9},
+ obstacles:[{z:2560,kind:'crates',lane:0},{z:5400,kind:'umbrella',lane:1},{z:8560,kind:'sign',lane:-1}],poses:[
+   {z:1880,move:'left'},{z:3540,move:'squat'},{z:6350,move:'right'},{z:7040,move:'wings'}
  ]}
 };
 // Extra night-market legs alternate obstacles with clear stretches around each stall.

@@ -41,7 +41,7 @@ for(const level of [1,2,3]){
    }
    `);steerForTicket();run('updateFlight(.04);updateGuide(game,performance.now());');
  }
- console.log('Level '+level+' simulated route: '+(frames*.04).toFixed(1)+'s');assert(frames<10000,'level must finish');if(level===2)assert(frames*.04>=35 && frames*.04<=45);assert.equal(run('game.score'),level===2?4:1);assert.equal(run('game.deposited'),level===2?4:1);
+ console.log('Level '+level+' simulated route: '+(frames*.04).toFixed(1)+'s');assert(frames<10000,'level must finish');if(level===2)assert(frames*.04>=35 && frames*.04<=45);assert.equal(run('game.score'),level===2?4:level===3?2:1);assert.equal(run('game.deposited'),level===2?4:level===3?2:1);
 }
 run("heldKeys.clear();currentLevel=2;beginRound('keyboard',true);setPhase('chase')");
 assert.equal(run('flightSpeed(game)'),145);
@@ -580,15 +580,39 @@ assert.equal(run('game.npcs[0].stock'),3);
 console.log('PASS: flap past an optional stand from the opposite lane without stealing or losing carried fries.');
 
 for(const input of ['keyboard','body']){
- run(`currentLevel=3;beginRound('${input}',true);setPhase('chase');game.z=1600;latestPose={};lastValidAt=performance.now();`);
+ run(`currentLevel=3;beginRound('${input}',true);setPhase('chase');neutral={shoulderY:.3,shoulderAngle:0,torso:.3};`);
+ let clock=10000;
+ sandbox.performance.now=()=>clock;
  for(const [index,[move,key]] of [['left','KeyA'],['squat','KeyS'],['right','KeyD'],['wings','KeyW']].entries()){
-   run(`game.z=game.poseGates[${index}].z-350;heldKeys.clear();motion.steerDirection=0;game.descendInput=false;latestPose={};updatePoseGate(.3)`);
+   run(`game.z=game.poseGates[${index}].z-350`);
+   function sample(active,frames){
+     for(let i=0;i<frames;i++){
+       clock+=40;
+       const direction=active?(move==='left'?-1:move==='right'?1:0):0;
+       run(`heldKeys.clear();${active?"heldKeys.add('"+key+"')":''};
+         motion.steerDirection=${direction};lastValidAt=performance.now();
+         latestPose={shoulderAngle:${direction*16},shoulderY:${active&&move==='squat'?.4:.3},span:${active&&move==='wings'?2:1},bothOut:${active&&move==='wings'?1:.4}};
+         updatePoseGate(.04)`);
+     }
+   }
+   sample(true,12); // Already posing when the wall appears.
    assert.equal(run(`game.poseGates[${index}].matched`),false);
-   run(`heldKeys.add('${key}');motion.steerDirection=${move==='left'?-1:move==='right'?1:0};game.descendInput=${move==='squat'};latestPose=${move==='wings'?'{span:2,bothOut:1}':'{}'};updatePoseGate(.12);updatePoseGate(.13);game.z=game.poseGates[${index}].z;updatePoseGate(.01)`);
+   sample(false,8);sample(true,1);
+   if(input==='body'){
+     for(let frame=0;frame<20;frame++)run('updatePoseGate(.016)');
+     assert.equal(run(`game.poseGates[${index}].matched`),false);
+     clock+=400;run('latestPose=null;updatePoseGate(.04)');sample(true,10);
+     assert.equal(run(`game.poseGates[${index}].matched`),false);
+     sample(false,8);
+   }
+   sample(true,8);run(`game.z=game.poseGates[${index}].z;updatePoseGate(.01)`);
    assert(run(`game.poseGates[${index}].matched && game.poseGates[${index}].passed`));
  }
+ assert.equal(run('game.npcs.length'),3);
+ assert.equal(run('game.carry'),0);
+ sandbox.performance.now=()=>10000;
 }
-console.log('PASS: four silhouette gates accept matching inputs and reject idle input in both modes.');
+console.log('PASS: walls require new motion after rest, reject stale and recovered holds, and unlock one optional stand.');
 for(const input of ['body','keyboard']){
   run(`currentLevel=2;beginRound('${input}',true);trackingPaused=false;setPhase('approach');game.obstacles=[];game.z=TRAY_Z-FOLD_DIVE_RANGE-1`);
   assert.equal(run('guideCandidate(game,null)'),'spot');
