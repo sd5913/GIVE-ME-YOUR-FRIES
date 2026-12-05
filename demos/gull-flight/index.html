@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GIVE ME YOUR FRIES! · 海鸥俯冲</title>
-<link rel="stylesheet" href="flight.css?v=harbor-natural3">
-<link rel="stylesheet" href="pier-menu.css?v=37">
+<link rel="stylesheet" href="flight.css?v=leaf-nest1">
+<link rel="stylesheet" href="pier-menu.css?v=opening2">
 </head>
 <body>
 <main id="stage" data-phase="welcome" aria-label="海鸥俯冲">
@@ -38,8 +38,10 @@
         </g>
   </defs></svg>
   <section id="welcome" aria-labelledby="welcomeTitle">
+    <div class="opening-scenery" aria-hidden="true"><img class="opening-lookout" src="assets/opening/lookout.gif" alt=""></div>
+    <img class="opening-peek" src="assets/opening/peek.gif" alt="">
     <button id="pokeGull" class="mascot-button" type="button" aria-label="逗逗海鸥">
-      <img src="assets/body-control.svg" alt="">
+      <img src="assets/opening/fry-raider.gif" alt="">
     </button>
     <h1 id="welcomeTitle"><span>交出你的</span><em>薯条！</em></h1>
     <p id="gullQuip" aria-live="polite">看什么看？我只拿一根。</p>
@@ -210,7 +212,8 @@
     </div>
   </div>
   <section id="result" class="result" aria-labelledby="resultTitle" hidden>
-    <canvas id="landingPortrait" width="480" height="320" aria-hidden="true"></canvas>
+    <img class="ending-art ending-feast" src="assets/harbor/result-feast.gif" alt="">
+    <img class="ending-art ending-empty" src="assets/harbor/result-empty.gif" alt="">
     <svg class="feast" viewBox="0 0 410 145" aria-hidden="true">
       <g class="feast-left"><use href="#snackGull" transform="translate(5 16) scale(.85)"/></g>
       <g class="feast-right"><use href="#snackGull" transform="translate(405 16) scale(-.85 .85)"/></g>
@@ -237,13 +240,13 @@
 </aside>
 </main>
 
-<script src="language.js?v=gull-tutorial1"></script>
-<script src="scene.js?v=harbor-natural3"></script>
+<script src="language.js?v=opening2"></script>
+<script src="scene.js?v=leaf-nest1"></script>
 <script src="levels.js?v=harbor-natural3"></script>
 <script src="obstacles.js?v=harbor-natural3"></script>
 <script src="guide.js?v=gull-tutorial1"></script>
-<script src="flight.js?v=gull-tutorial1"></script>
+<script src="flight.js?v=leaf-nest1"></script>
 <script src="pier-menu.js"></script>
-<script src="harbor.js?v=harbor-natural3"></script>
+<script src="harbor.js?v=leaf-nest1"></script>
 </body>
 </html>

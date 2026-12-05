@@ -947,11 +947,11 @@ function updateView(dt) {
   const distanceToNest=NEST_Z-game.z;
   const blend=finalApproach?limit(1-distanceToNest/460,0,1):0;
   const ease=blend*blend*(3-2*blend);
-  view.z=smooth(view.z,game.z-248*ease,dt,dive?16:cameraResponse);
-  const eyeHeight=game.flightHeight-(FLIGHT_HEIGHTS[0]-32)*ease;
+  view.z=smooth(view.z,game.z-238*ease,dt,dive?16:cameraResponse);
+  const eyeHeight=game.flightHeight+(82-game.flightHeight)*ease;
   view.height=finalApproach?smooth(view.height,Math.max(32,eyeHeight),dt,6):game.flightHeight;
   const diveBlend=dive?limit(game.elapsed/game.diveDuration,0,1):1;
-  const pitchTarget=low ? -92*diveBlend*diveBlend*(3-2*diveBlend) : home ? -62 : chase ? -34 : 0;
+  const pitchTarget=low ? -92*diveBlend*diveBlend*(3-2*diveBlend) : finalApproach ? -34+18*ease : chase ? -34 : 0;
   const bodyFeedback=mode==='body'&&['launch','approach','chase'].includes(game.phase);
   view.pitch = smooth(view.pitch,pitchTarget+(bodyFeedback?-inputLift*6:0),dt,bodyFeedback?12:5.2);
   const leanBank=game.lean*(bodyFeedback ? .075 : .042);

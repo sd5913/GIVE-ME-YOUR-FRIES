@@ -507,7 +507,15 @@ function drawRunnerObstacle(game,project,obstacle,focused){
         textAt(tr('↑ 拍翅飞越'), (lx+rx)/2,y-155*s,limit(23*s,20,45),'#fff1b9');
       }
     } else {
-      const [x,y,s] = project(obstacleX(obstacle,game.routeTime||0,game.z),0,obstacle.z);
+      const wx=obstacleX(obstacle,game.routeTime||0,game.z);
+      const [x,y,s] = project(wx,0,obstacle.z);
+      if(obstacle.kind==='cart'){
+        deckShadow(project,wx+7,obstacle.z-5,59,20,.34);
+        for(const dx of [-26,26])deckShadow(project,wx+dx,obstacle.z,10,5,.58);
+      }else if(obstacle.kind==='umbrella'){
+        deckShadow(project,wx+14,obstacle.z-8,63,24,.30);
+        deckShadow(project,wx,obstacle.z,17,6,.55);
+      }
       paint.save();paint.translate(x,y);paint.scale(s,s);
       if(obstacle.kind==='sign'){
         if(currentLevel===2){
@@ -518,26 +526,23 @@ function drawRunnerObstacle(game,project,obstacle,focused){
         }else if(signArt.complete && signArt.naturalWidth)paint.drawImage(signArt,-62,262*-1,124,262);
         else {rounded(-6,-160,12,160,2,'#986138',ink);oval(0,-200,52,52,'#f7d264','#c84032',9);line([[-37,-237],[37,-163]],'#c84032',10);}
       }else if(obstacle.kind==='umbrella'){
-        line([[0,0],[0,-190]],'#855d4d',8);
-        for(let i=0;i<4;i++){
-          const x=-76+i*38;
-          shape([[0,-210],[x+38,-152],[x+33,-145],[x+19,-141],[x+5,-145],[x,-152]],i%2?'#ffe3a3':'#c95259',ink,2);
-        }
-        oval(0,-211,5,5,'#f2b650',ink,2);oval(0,-3,18,4,'#805e56',ink,2);
+        const canopy=harborSprites.parasol;
+        if(canopy)paint.drawImage(canopy,-768*.19,-936*.19,1536*.19,1024*.19);
       }else if(obstacle.kind==='bunting'){
         line([[-90,0],[-90,-210],[90,-210],[90,0]],'#936744',5);
         for(let i=-80;i<80;i+=32)shape([[i,-210],[i+26,-210],[i+13,-165]],i%3?'#f7c65c':'#e96650',ink,2);
       }else if(obstacle.kind==='cart'){
-        for(const wx of [-32,32]){oval(wx,-13,12,12,ink);oval(wx,-13,5,5,'#ecb679');}
-        rounded(-49,-84,98,58,6,'#377777',ink,3);
-        rounded(-53,-92,106,9,3,'#f2cea1',ink,2);
-        for(const post of [-42,42])line([[post,-92],[post,-132]],'#705448',4);
-        for(let i=0;i<6;i++){
-          const x=-54+i*18;
-          shape([[x+6,-139],[x+21,-139],[x+18,-123],[x+9,-118],[x,-123]],i%2?'#ffe7bc':'#db7364',ink,1.6);
+        const body=harborSprites['cart-body'],wheel=harborSprites['cart-wheel'];
+        if(body&&wheel){
+          // Assembly coordinates from the 640 × 650 reference, with tire contact at y=620.
+          paint.scale(.2,.2);
+          paint.drawImage(body,-320,-620,640,650);
+          const rotation=(wx-routeX(obstacle.lane))/11;
+          for(const axle of [-130,130]){
+            paint.save();paint.translate(axle,-55);paint.rotate(rotation);
+            paint.drawImage(wheel,-56,-56,112,112);paint.restore();
+          }
         }
-        for(const x of [-18,-2,14])rounded(x,-108,9,16,2,x<0?'#c95743':'#ecb446',ink,1.5);
-        textAt('FRITES',0,-51,16,'#fff1c5');
       }else if(obstacle.kind==='gull'){
         const time=game.routeTime||0, wing=14*Math.sin(time*10);
         paint.translate(0,-135);paint.scale(Math.cos(time*1.7)>=0?1:-1,1);
@@ -566,46 +571,46 @@ function drawRunnerObstacle(game,project,obstacle,focused){
 const LANDING_RUN=600, NEST_HALF_WIDTH=60;
 function nestX(g){return routeX(-g.blocked);}
 function landingApproach(g){return g.phase==='chase' && g.z>=NEST_Z-LANDING_RUN;}
-function paintNestPortrait(ctx,outcome,elapsed,backX=0,backY=0){
-  const back=harborSprites['nest-back'],front=harborSprites['nest-front'];
-  if(!back||!front)return;
-  ctx.drawImage(back,backX,backY,1536,1024);
+// Trace the inside front edge in the supplied 1536 × 1024 artwork.
+const frontWeave = new Path2D('M350 608 Q370 655 436 682 Q540 654 618 732 Q670 725 727 741 Q726 708 789 697 C875 688 906 689 960 662 Q1005 638 1041 661 L1145 770 L1145 1024 H300 Z');
+function paintNestPortrait(ctx,outcome,elapsed){
+  const nest=harborSprites['leaf-nest'];
+  if(!nest)return;
+  ctx.drawImage(nest,0,0);
   const sheet=outcome&&harborSprites[outcome];
-  if(sheet){
-    const frame=reducedGrabMotion.matches?8:Math.min(11,Math.floor(elapsed/.12));
-    const cellW=sheet.width/4,cellH=sheet.height/3;
-    const width=980,height=width*cellH/cellW;
-    const descent=reducedGrabMotion.matches?0:(1-limit(elapsed/.78,0,1))**2;
-    ctx.drawImage(sheet,(frame%4)*cellW,Math.floor(frame/4)*cellH,cellW,cellH,
-      750-width/2-90*descent+backX*.5,790-height*.82-330*descent+backY*.5,width,height);
-  }
-  ctx.drawImage(front,0,0,1536,1024);
+  if(!sheet)return;
+  const frame=reducedGrabMotion.matches?8:Math.min(11,Math.floor(elapsed/.12));
+  const cellW=sheet.width/4,cellH=sheet.height/3;
+  const width=1070,height=width*cellH/cellW;
+  const descent=reducedGrabMotion.matches?0:(1-limit(elapsed/.78,0,1))**2;
+  const footLine=709, footFraction=outcome==='landing-fries'?.762:.937;
+  ctx.save();ctx.translate(696,footLine);ctx.scale(185+70*descent,32+12*descent);
+  const contact=ctx.createRadialGradient(0,0,0,0,0,1);
+  contact.addColorStop(0,'rgba(41,19,27,'+(.56-.34*descent)+')');
+  contact.addColorStop(1,'rgba(41,19,27,0)');
+  ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  ctx.drawImage(sheet,(frame%4)*cellW,Math.floor(frame/4)*cellH,cellW,cellH,
+    685-width/2-80*descent,footLine-height*footFraction-275*descent,width,height);
+  ctx.save();ctx.clip(frontWeave);ctx.drawImage(nest,0,0);ctx.restore();
 }
 function drawNest(game,project,now) {
   if(game.z>NEST_Z+20)return;
   const wx=nestX(game),[x,y,s]=project(wx,0,NEST_Z);
-  const unit=128/1536*s;
+  const unit=150/1140*s;
   if(game.phase==='chase'){
     const pulse=1+.06*Math.sin(now*6);
     const [right]=project(wx+66*pulse,0,NEST_Z);
     const [,near]=project(wx,0,NEST_Z-23*pulse);
-    oval(x,y,right-x,Math.max(1,near-y),'#fbe08a32','#fff0a5',2);
+    paint.save();paint.globalAlpha*=limit((NEST_Z-game.z)/320,0,1);
+    oval(x,y,right-x,Math.max(1,near-y),'#fbe08a20','#ffe7a1',1.5);paint.restore();
   }
-  deckShadow(project,wx+5,NEST_Z+6,55,23,.28);
-  deckShadow(project,wx,NEST_Z+2,42,9,.52);
+  deckShadow(project,wx+10,NEST_Z-9,74,30,.44);
+  deckShadow(project,wx,NEST_Z-3,55,12,.64);
   const arriving=game.phase==='home'||(game.phase==='result'&&game.landed);
   const outcome=arriving?((game.landed?game.deposited:game.carry)>0?'landing-fries':'landing-empty'):null;
-  paint.save();paint.translate(x-760*unit,y-976*unit);paint.scale(unit,unit);
-  const [bx,by]=project(wx,0,NEST_Z+16);
-  paintNestPortrait(paint,outcome,game.phase==='result'?1.44:game.elapsed,
-    limit((bx-x)/unit,-28,28),limit((by-y)/unit,-55,0));
+  paint.save();paint.translate(x-730*unit,y-982*unit);paint.scale(unit,unit);
+  paintNestPortrait(paint,outcome,game.phase==='result'?1.44:game.elapsed);
   paint.restore();
-  if(game.phase==='result'&&game.landed){
-    const badge=document.getElementById('landingPortrait');
-    const ctx=badge.getContext('2d');ctx.clearRect(0,0,badge.width,badge.height);
-    ctx.save();ctx.scale(badge.width/1536,badge.height/1024);
-    paintNestPortrait(ctx,outcome,game.elapsed);ctx.restore();
-  }
   if(game.phase==='chase'){
     rounded(x-30,y-Math.max(35,86*s+26),60,25,7,'#18394a','#fbe08a',2);
     textAt(tr('巢穴'),x,y-Math.max(22,86*s+13),15,'#fff2bb');

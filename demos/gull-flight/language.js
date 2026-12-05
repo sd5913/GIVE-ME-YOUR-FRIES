@@ -269,7 +269,7 @@ for(const el of document.querySelectorAll('[aria-label]')){
 function applyLanguage(){
   document.documentElement.lang=gameLanguage;
   languageSelect.value=gameLanguage;
-  document.getElementById('welcomeLanguage').textContent=gameLanguage==='en'?'中文':'English';
+  document.getElementById('welcomeLanguage').textContent=gameLanguage==='en'?'Chinese':'English';
   for(const render of staticLabels) render();
   document.title='GIVE ME YOUR FRIES! · '+tr('海鸥俯冲');
 }

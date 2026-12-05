@@ -33,8 +33,8 @@ async function loadFlagParts(file,banner){
 const boatNames=['boat_sail_coral','boat_motor_yellow','boat_cabin_blue','boat_sail_striped'];
 const propNames=['lifebuoy_hanging','lifebuoy_flat','plant_white_pot','plant_on_crate','planter_yellow_flowers','crate_fish_wood','crate_plain_wood'];
 const harborReady=Promise.all([
-  ...[...boatNames,...propNames,'nest-back','nest-front','landing-fries','landing-empty','fry-ticket','lamp_post_refined'].map(async name=>{
-    harborSprites[name]=await loadHarborImage(harborRoot+name+((name.startsWith('nest-')||name==='lamp_post_refined')?'.svg':'.png'));
+  ...[...boatNames,...propNames,'cart-body','parasol','cart-wheel','deck-gull','leaf-nest','landing-fries','landing-empty','fry-ticket','lamp_post_refined'].map(async name=>{
+    harborSprites[name]=await loadHarborImage(harborRoot+name+((['cart-wheel','deck-gull','lamp_post_refined'].includes(name))?'.svg':'.png'));
   }),
   loadFlagParts('lamp_banner_refined',true).then(parts=>harborSprites.banner=Object.fromEntries(parts.map(p=>[p.id,p.image]))),
   loadFlagParts('bunting_flags_refined',false).then(parts=>harborSprites.flags=parts)
@@ -120,7 +120,21 @@ function queueBunting(queue,project,view,a,b,time){
 }
 // Bulky pots, boxes and flowers now live in the authored obstacle lanes.
 const planters=[[1750,211,36,'lifebuoy_flat']];
+const marketGulls=[[770,184],[3240,-188],[6890,188]];
 function queueHarbor(queue,project,view,time){
+  if(currentLevel===2 && harborSprites['deck-gull']){
+    for(const [z,x] of marketGulls){
+      if(!visibleHarborPoint(view,z))continue;
+      queue.push([z,()=>{
+        const [sx,sy,s]=project(x,0,z);
+        deckShadow(project,x+3,z-2,17,8,.33);
+        deckShadow(project,x,z,9,3,.52);
+        paint.save();paint.translate(sx,sy);paint.scale(Math.sign(x)*s*.29,s*.29);
+        paint.drawImage(harborSprites['deck-gull'],-73,-205,164,218);
+        paint.restore();
+      }]);
+    }
+  }
   let previous=null;
   lampDepths.forEach((z,i)=>{
     if(z>NEST_Z-120)return;

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="492" height="654" viewBox="0 0 164 218" role="img" aria-label="Wide-eyed cartoon seagull with independently animatable body parts">
+  <title>Goofy Seagull — articulated vector sprite</title>
+  <desc>Transparent vector sprite. All parts have stable IDs and data-pivot coordinates in SVG viewBox units. No raster images.</desc>
+  <defs>
+    <linearGradient id="cream" gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="75" y2="167"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#f8efde"/></linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffd05b"/><stop offset="1" stop-color="#f1ae34"/></linearGradient>
+  </defs>
+  <g id="ground_shadow" display="none" data-pivot="73 202"><ellipse cx="73" cy="198" rx="58" ry="13" fill="#829db9" opacity=".37"/></g>
+  <g id="seagull" data-pivot="73 201" stroke="#233247" stroke-linecap="round" stroke-linejoin="round">
+    <g id="leg_far" data-pivot="65 162">
+      <path d="M60 157 L72 157 L72 186 Q76 191 70 196 L62 201 Q57 203 54 199 Q49 202 46 198 Q42 200 43 195 Q45 190 59 186 Z" fill="url(#gold)" stroke-width="3.5"/>
+      <path d="M65 166 V185" stroke="#ffdc76" stroke-width="1.7" fill="none"/>
+    </g>
+    <g id="leg_near" data-pivot="88 163">
+      <path d="M82 157 L94 157 L94 187 Q101 195 96 199 Q91 200 85 202 L81 205 Q76 207 73 203 Q68 207 64 202 Q59 204 61 199 Q64 193 82 187 Z" fill="url(#gold)" stroke-width="3.6"/>
+      <path d="M87 169 V187" stroke="#ffdc76" stroke-width="1.7" fill="none"/>
+    </g>
+    <g id="tail" data-pivot="109 147">
+      <path d="M99 137 Q111 137 124 148 L144 164 Q148 168 143 171 L137 171 Q142 176 135 177 Q124 176 104 164 L96 156 Z" fill="#777f94" stroke-width="4"/>
+      <path d="M110 151 Q124 157 135 168" fill="none" stroke="#a2a5b3" stroke-width="2"/>
+    </g>
+    <g id="wing_far" data-pivot="53 116" opacity="0">
+      <path d="M54 112 Q36 104 19 110 Q22 127 43 139 Q56 143 66 130 Z" fill="#bbb3c4" stroke-width="3"/>
+    </g>
+    <g id="body" data-pivot="73 168">
+      <!-- Full cream torso, including hidden area under the near wing. Open neck edge is covered by head. -->
+      <path d="M47 77 Q40 88 32 99 Q24 112 27 130 Q31 151 54 160 Q76 170 105 164 Q116 168 124 160 Q127 154 120 146 Q115 119 102 105 Q93 95 96 78 Z" fill="url(#cream)" stroke="none"/>
+      <path d="M38 96 Q23 113 27 130 Q31 151 54 160 Q76 170 105 164 Q116 168 124 160 Q127 154 120 146 Q115 119 102 105" fill="none" stroke-width="4.1"/>
+      <path d="M32 126 Q38 151 66 159 Q85 164 105 159 Q112 165 122 159" fill="none" stroke="#eae5dc" stroke-width="2.8"/>
+
+    </g>
+    <g id="head" data-pivot="71 88">
+      <!-- Neck overlap: no horizontal seam. -->
+      <path d="M46 47 Q51 33 67 33 Q83 30 95 44 Q105 56 101 72 Q95 84 96 93 Q97 103 104 110 L47 109 Q40 104 38 99 Q43 90 47 81 L44 74 Z" fill="url(#cream)" stroke="none"/>
+      <path d="M46 47 Q51 33 67 33 Q83 30 95 44 Q105 56 101 72 Q95 84 96 93 Q97 101 102 105" stroke-width="4.2" fill="none"/>
+      <path d="M47 80 Q43 89 38 96" fill="none" stroke-width="4.1"/>
+      <g id="eye_far" data-pivot="79 61">
+        <ellipse cx="79" cy="61" rx="11.3" ry="12.8" fill="#fffaf1" stroke="#233247" stroke-width="3.6"/>
+        <g id="pupil_far" data-pivot="80 62"><ellipse cx="80" cy="62" rx="2.8" ry="3.1" fill="#28364a" stroke="none"/></g>
+      </g>
+      <g id="eye_near" data-pivot="48 57">
+        <ellipse cx="48" cy="57" rx="13.3" ry="13.7" fill="#fffdf7" stroke-width="3.6"/>
+        <g id="pupil_near" data-pivot="48 57"><ellipse cx="48" cy="57" rx="2.9" ry="3.4" fill="#233247" stroke="none"/></g>
+      </g>
+      <g id="beak_lower" data-pivot="60 77">
+        <path d="M35 77 Q44 79 59 76 Q63 76 60 81 Q55 84 48 80 L38 80 Q34 80 35 77 Z" fill="#eaa02f" stroke-width="2.1"/>
+      </g>
+      <g id="beak_upper" data-pivot="60 73">
+        <path d="M36 73 Q44 71 51 69 Q58 65 61 71 Q65 76 60 80 Q51 76 38 79 Q32 79 35 75 Z" fill="url(#gold)" stroke-width="2.8"/>
+        <path d="M39 74 Q48 71 54 71" fill="none" stroke="#ffdf85" stroke-width="1.2"/>
+      </g>
+    </g>
+      <g id="wing_near" data-pivot="87 115">
+        <path d="M89 104 Q104 101 112 117 Q119 129 123 143 Q121 150 110 152 Q97 157 84 146 Q70 136 72 121 Q74 108 89 104 Z" fill="#bdb5c6" stroke="none"/>
+        <path d="M77 135 Q88 148 99 147 L98 142 Q104 147 108 149 L106 140 Q115 148 119 144 L123 143 Q123 151 110 154 Q95 157 84 145 Z" fill="#8e91a7" stroke="none"/>
+      </g>
+    <g id="surprise_marks" data-pivot="123 49" fill="url(#gold)" stroke-width="2.6">
+      <path d="M109 35 L119 21 Q122 18 126 22 Q128 25 124 29 L115 38 Q112 40 109 35 Z"/>
+      <path d="M121 48 L137 40 Q142 38 143 43 Q144 47 140 49 L124 52 Q120 52 121 48 Z"/>
+      <path d="M123 62 Q121 60 125 59 L138 62 Q142 63 140 69 Q139 72 135 71 L123 67 Q119 65 123 62 Z"/>
+    </g>
+  </g>
+</svg>

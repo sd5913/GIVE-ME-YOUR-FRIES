@@ -68,3 +68,78 @@ html:lang(zh) #pierHelp [lang=en],html:lang(en) #pierHelp [lang=zh]{display:none
 #calibrationScreen #calibrationCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #calibrationScreen .calibration-instructions{grid-area:2/2/3/3;align-self:start;min-width:0;backdrop-filter:none}
 #stage[data-phase=calibrating] #motionStatus{display:none}
+
+/* Opening tableau. The lookout's feet share the illustrated post's anchor
+   in the same cover-sized coordinate space as the background. */
+#stage[data-phase=welcome] .shade {background:#51bafa}
+.opening-scenery {
+  position:absolute;left:50%;top:50%;width:max(100%,150.49dvh);aspect-ratio:1538/1022;
+  transform:translate(-50%,-50%);background:url(assets/opening/pier.png) center/100% 100%;
+  pointer-events:none;
+}
+/* Feet are centered at (179,266) in every 365×362 lookout frame. */
+.opening-scenery::before {
+  content:"";position:absolute;left:80.1%;top:61.25%;width:3.15%;height:.9%;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(ellipse,#70442685 12%,#86502e47 54%,transparent 73%);
+}
+.opening-lookout {position:absolute;width:17%;left:80.1%;top:61.25%;transform:translate(-49.04%,-73.48%)}
+.opening-peek {
+  position:absolute;bottom:0;left:0;width:min(32vw,37vh);pointer-events:none;
+  transform:translate(-20%,25%);
+}
+@media(prefers-reduced-motion:no-preference){
+  .opening-peek {animation:opening-pop .62s cubic-bezier(.16,.85,.32,1) both}
+  @keyframes opening-pop {from{transform:translate(-20%,100%)}to{transform:translate(-20%,25%)}}
+}
+#welcome #pokeGull {top:-3%;width:min(76vw,80vh);height:55%;background:none;filter:none}
+#welcome #welcomeTitle {
+  top:40%;margin:0;pointer-events:none;transform:rotate(-4deg);
+  font:italic 1000 min(9.8vh,12vw)/.88 system-ui,sans-serif;
+  filter:none;
+}
+#welcome #welcomeTitle span,#welcome #welcomeTitle em {
+  line-height:.94;letter-spacing:-.035em;paint-order:stroke fill;
+  -webkit-text-stroke:.105em #10374c;text-shadow:.035em .06em #10374c;
+}
+#welcome #welcomeTitle span {font-size:.72em;color:#fff5df}
+#welcome #welcomeTitle em {
+  font-size:1.4em;transform:none;color:#ffc12b;
+  text-shadow:.025em .045em #10374c,.045em .075em #d9552c;
+}
+#welcome #welcomeTitle::after {
+  content:"GIVE ME YOUR FRIES!";display:table;margin:.25em auto 0;
+  color:#10374c;background:#ffedc6;border-radius:.2em;padding:.04em .38em;
+  font:italic 950 .25em/1 system-ui;letter-spacing:.02em;text-shadow:none;
+}
+html:lang(en) #welcome #welcomeTitle::after {content:none}
+html:lang(en) #welcome #welcomeTitle {top:44%}
+#welcome #gullQuip {top:64%;max-width:94%;white-space:normal;font-size:clamp(14px,min(3.3vh,3.7vw),32px);font-style:italic}
+#welcome #enterPier {top:72%;width:min(71vw,54vh);height:12%;background:linear-gradient(#ffdb62,#ffba1e);font-weight:1000;box-shadow:inset 0 3px #fff1ab,0 6px #10374c}
+#welcome #enterPier::after {content:"▶";font-size:.6em;margin-left:.45em}
+#welcome nav {top:88%;width:max-content;max-width:98%;gap:clamp(5px,2.6vw,42px)}
+#welcome nav button {padding:.42em .9em;font-size:clamp(12px,min(2.8vh,3vw),27px);font-weight:900}
+#welcome nav button::before {margin-right:.35em}
+#routeEntry::before {content:"⚑"}
+#howEntry::before {content:"?"}
+#setupEntry::before {content:"⚙"}
+#stage[data-phase=welcome] .chrome {padding:1.6vh 2.3vw;pointer-events:none}
+#stage[data-phase=welcome] .tools button {pointer-events:auto;font-size:clamp(13px,min(2.8vh,3.4vw),26px)}
+#stage[data-phase=welcome] .wordmark {display:none}
+#stage[data-phase=welcome] .tools {margin-left:auto}
+@media(max-aspect-ratio:3/4){
+  #welcome #pokeGull {top:1%;height:45%;width:96%}
+  #welcome #welcomeTitle {top:40%;font-size:min(10vh,15vw)}
+  .opening-peek {width:32vw}
+}
+#welcome #pokeGull.peck {animation:none}
+@media(prefers-reduced-motion:no-preference){
+  #pokeGull.peck img {animation:opening-peck .36s ease-out}
+  @keyframes opening-peck {45%{transform:rotate(7deg) scale(1.05)}}
+}
+@media(max-aspect-ratio:3/4){
+  #welcome {background:linear-gradient(#4bbdfb 0 50%,#ffac70 75%)}
+  .opening-scenery {width:110%;top:auto;bottom:0;transform:translateX(-50%);height:68%;aspect-ratio:auto;background-size:100% 100%}
+  #welcome #welcomeTitle {top:38%;font-size:min(9vh,13vw)}
+  #welcome #gullQuip {max-width:92%;width:max-content;font-size:clamp(14px,3.4vw,22px)}
+}

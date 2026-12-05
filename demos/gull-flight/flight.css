@@ -532,7 +532,7 @@ html[lang=en] .cue p {white-space:normal;font-size:clamp(24px,3.6vw,46px)}
 #practiceFlightArt .gull-gesture {filter:drop-shadow(0 3px 3px #102b3980)}
 #handSchool[data-ok="yes"] .gull-gesture {filter:drop-shadow(0 0 5px #9df1bc)}
 
-#landingPortrait {display:none;width:auto;height:min(24vh,180px);margin:auto}
-#result:is([data-ending="feast"],[data-ending="empty"]) #landingPortrait {display:block}
+.ending-art {display:none;width:auto;height:min(30vh,230px);max-width:100%;object-fit:contain;margin:auto}
+#result[data-ending="feast"] .ending-feast,#result[data-ending="empty"] .ending-empty {display:block}
 #result:is([data-ending="feast"],[data-ending="empty"]) .feast {display:none}
 #wallet::before,#ticketRoute::before {content:"";display:inline-block;width:1.55em;height:1em;margin-right:.2em;vertical-align:-.13em;background:url("assets/harbor/fry-ticket.png") center/contain no-repeat}
