@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 374">
+  <!-- A bilingual die-cut wordmark in the same three tiers as the Chinese artwork. -->
+  <path fill="#fff1d9" d="M75 87Q70 39 130 30L464 0Q514 -5 516 45L551 38Q605 30 603 85L581 218Q602 270 558 286Q580 321 540 349L166 374Q117 381 113 331Q57 348 31 291Q6 277 14 232Q-5 202 13 148Q9 104 75 87Z"/>
+  <g transform="rotate(-4 305 183) skewX(-7)" font-family="Arial Black,Helvetica Neue,Arial,sans-serif" font-style="italic" font-weight="1000" text-anchor="middle" stroke-linejoin="round" paint-order="stroke fill">
+    <text x="318" y="103" textLength="440" lengthAdjust="spacingAndGlyphs" font-size="76" fill="#fff6e8" stroke="#0c354e" stroke-width="17">GIVE ME YOUR</text>
+    <text x="326" y="272" textLength="536" lengthAdjust="spacingAndGlyphs" font-size="206" stroke="#d8562e" stroke-width="24" fill="#d8562e">FRIES!</text>
+    <text x="320" y="262" textLength="536" lengthAdjust="spacingAndGlyphs" font-size="206" stroke="#0c354e" stroke-width="19" fill="#ffca47">FRIES!</text>
+    <text x="333" y="327" font-size="38" fill="#0c354e">交出你的薯条！</text>
+    <path d="M219 341q52-4 92-2m17 0q48-4 104-2" fill="none" stroke="#e76540" stroke-linecap="round" stroke-width="5"/>
+  </g>
+</svg>

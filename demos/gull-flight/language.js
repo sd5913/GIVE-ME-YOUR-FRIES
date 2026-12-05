@@ -1,5 +1,8 @@
 'use strict';
 const english = {
+  "海鸥模仿秀":"Mirror Pier","夜市长廊":"Night Market Promenade","模仿剪影，保持片刻":"Copy the silhouette and hold briefly","动作吻合！":"Pose matched!","下一扇门再试！":"Try the next pose!","动作门":"Pose gates",
+  "拍翅飞过，或侧倾靠近游客":"Flap to pass, or steer toward the visitor",
+  "薯条盒亮了":"Watch the fries!","下蹲接近，再张手握拳":"Squat to approach, then open and close your hand",
   "下蹲下降":"Squat to descend","站直放低双肘":"Stand upright and lower your elbows","向下拍动确认":"Flap down to confirm","展开双肘，上下拍一次":"Spread your elbows and flap once",
   "拍翅确认重练动作":"Flap to practice the moves again",
   "侧倾选关或重练 · 拍一下翅膀确认":"Lean to choose a level or practice · Flap once to confirm",

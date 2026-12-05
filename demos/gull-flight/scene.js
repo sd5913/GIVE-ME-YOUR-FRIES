@@ -259,19 +259,27 @@ function paintFries(x,y,s,count = 5, highlighted = false) {
   paint.restore();
 }
 
-function drawTarget(game, project, now) {
-  if (!['setup','launch','approach','dive','grab','hit','chase'].includes(game.phase)) return;
-  const [x,y,s] = project(routeX(game.target),22,TRAY_Z);
-  const ready = (game.phase==='approach' &&
-    (mode==='keyboard'&&game.ready&&isLinedUp(game)||game.grabReady)) ||
-    game.phase==='dive'||game.phase==='grab';
+function drawTarget(game, npc, active, x, y, s, now) {
+  const distance=npc.z-game.z;
+  const near=active && game.phase==='approach' && distance<=FOLD_DIVE_RANGE;
+  const ready=near || (active && ['dive','grab'].includes(game.phase));
+  // A single warm glint as the carton comes into reach, before the grab cue.
+  if(near && !reducedGrabMotion.matches){
+    const t=limit((FOLD_DIVE_RANGE-distance)/90,0,1);
+    const radius=9*s*Math.sin(Math.PI*t);
+    if(radius>0){
+      const cx=x+24*s,cy=y-31*s;
+      shape([[cx,cy-radius],[cx+radius*.3,cy-radius*.3],[cx+radius,cy],
+        [cx+radius*.3,cy+radius*.3],[cx,cy+radius],[cx-radius*.3,cy+radius*.3],
+        [cx-radius,cy],[cx-radius*.3,cy-radius*.3]],'#fff2a3');
+    }
+  }
   const progress = 1-limit((game.clawSnap || 0)/.28,0,1);
   const bounce = ready && !reducedGrabMotion.matches ? .22*Math.sin(progress*Math.PI*2)*(1-progress) : 0;
-  const taken = game.phase==='hit' ? game.dropped : game.carry;
-  const side = -game.target;
+  const side = -npc.lane;
   const size = s*.82;
-  paintFries(x-side*25*size*bounce,y+5*size*bounce,size*(1+bounce),(game.npcs?.[game.npcIndex]?.stock ?? 3),ready);
-  if (game.phase === 'approach' && !isLinedUp(game)) {
+  paintFries(x-side*25*size*bounce,y+5*size*bounce,size*(1+bounce),npc.stock,ready);
+  if (active && game.phase === 'approach' && !isLinedUp(game)) {
     paintArrow(x,y-Math.max(57,69*s),Math.sign(routeX(game.target)-game.x),1,'#ffe193');
   }
 }
@@ -429,24 +437,28 @@ function paintArrow(x,y,side,s,color) {
   paint.restore();
 }
 
-function drawOwner(game,project,now) {
+function drawOwner(game,project,now,npc,index,opacity=1) {
+  const active=index===(game.npcIndex ?? 0);
   if (!['setup','launch','approach','dive','grab','hit','chase'].includes(game.phase)) return;
-  if (game.phase==='chase' && game.elapsed>.8) return;
-  const [fx,fy,scale] = project(routeX(game.target),22,TRAY_Z);
-  const side = -game.target;
+  const departing=active && game.phase==='chase';
+  const fade=departing && npc.skipped ? limit((npc.z-(view.z ?? game.z)-40)/180,0,1) :
+    departing ? limit(1-game.elapsed/.8,0,1) : opacity;
+  if(fade<=0)return;
+  const [fx,fy,scale] = project(routeX(npc.lane),22,npc.z);
+  const side = -npc.lane;
   const s = scale*1.03;
   const x = fx+side*18*s;
   const y = fy+26*s;
   const charge = game.attack ? limit(game.attack.elapsed/(game.attack.duration ?? ATTACK_NOTICE+ATTACK_CHARGE),0,1) : 0;
-  const anger = game.npcs?.[game.npcIndex]?.stolen ? Math.max(.23,charge,(game.wanted||0)*.1) : game.phase==='hit' ? 1 : 0;
+  const anger = active && game.attack ? Math.max(.12,charge,(game.wanted||0)*.1) : active && game.phase==='hit' ? 1 : 0;
   paint.save();
-  if (game.phase==='chase') paint.globalAlpha = Math.max(0,1-game.elapsed/.8);
-  const recoil = !reducedGrabMotion.matches && game.carry ? Math.sin(Math.PI*limit(game.clawSnap/.28,0,1)) : 0;
+  paint.globalAlpha=fade;
+  const recoil = active && !reducedGrabMotion.matches && game.carry ? Math.sin(Math.PI*limit(game.clawSnap/.28,0,1)) : 0;
   paint.translate(side*recoil*s*.9,-recoil*s*.6);
   paint.save();
-  drawVisitor(x,y,s,anger,side,game.npcs?.[game.npcIndex]?.stolen===1,recoil,game.npcIndex||0,true);
+  drawVisitor(x,y,s,anger,side,active && npc.stolen===1,recoil,index,true);
   paint.restore();
-  drawTarget(game,project,now);
+  drawTarget(game,npc,active,fx,fy,scale,now);
   paint.translate(x,y);
   paint.scale(side*s,s);
   paint.fillStyle='#ffd1a3';
@@ -721,6 +733,23 @@ function drawMarketStalls(project,view,game,site){
   }
 }
 
+function drawPoseGate(gate,project){
+  const [x,y,s]=project(0,0,gate.z);
+  paint.save();paint.translate(x,y);paint.scale(s,s);
+  const color=gate.matched?'#b9f89f':'#ffd868';
+  for(const side of [-1,1])rounded(side*198-4,-225,8,225,4,'#be895b',ink,2);
+  rounded(-203,-245,406,28,9,color,ink,3);
+  rounded(-40,-283,80,80,12,color,ink,3);
+  const lean=gate.move==='left'?-14:gate.move==='right'?14:0;
+  const squat=gate.move==='squat'?12:0;
+  paint.translate(0,-245);
+  oval(lean,-20+squat,5,5,ink);
+  line([[lean,-13+squat],[0,6+squat]],ink,5);
+  line([[-25,-8+squat],[lean,-10+squat],[26,-9+squat]],ink,4);
+  for(const side of [-1,1])line([[0,6+squat],[side*(squat?14:7),squat?17:15],[side*13,27]],ink,4);
+  paint.restore();
+}
+
 function drawFlight(game, view, now) {
   const visibleWidth = Math.min(W,H*canvas.clientWidth/(canvas.clientHeight || H));
   const inset = (W-visibleWidth)/2;
@@ -741,6 +770,8 @@ function drawFlight(game, view, now) {
   queue.push([NEST_Z,()=>drawNest(game,project,now)]);
   if(currentLevel===2)for(const z of marketSites)queue.push([z,()=>drawMarketStalls(project,view,game,z)]);
   queueRunnerObstacles(queue,game,project,view);
+  const poseGate=nextPoseGate(game);
+  if(poseGate && poseGate.z>view.z+45)queue.push([poseGate.z,()=>drawPoseGate(poseGate,project)]);
   const gate=nextGate(game);
   if(gate)queue.push([gate.z,()=>{
     const [x,y,scale]=project(routeX(gate.lane),FLIGHT_HEIGHTS[gate.band],gate.z);
@@ -755,7 +786,14 @@ function drawFlight(game, view, now) {
     line([[9,-3],[11,-3]],ink,.7);line([[9,1],[11,1]],ink,.7);
     paint.restore();
   }]);
-  queue.push([TRAY_Z,()=>drawOwner(game,project,now)]);
+  const index=game.npcIndex ?? 0;
+  const owner=game.npcs?.[index] ?? {lane:game.target,z:TRAY_Z,stock:3};
+  queue.push([owner.z,()=>drawOwner(game,project,now,owner,index)]);
+  const upcoming=game.npcs?.[index+1];
+  if(upcoming){
+    const opacity=limit((1900-(upcoming.z-view.z))/350,0,1);
+    if(opacity>0)queue.push([upcoming.z,()=>drawOwner(game,project,now,upcoming,index+1,opacity)]);
+  }
   queue.sort((a,b)=>b[0]-a[0]);
   for(const [,draw] of queue)draw();
   paint.restore();

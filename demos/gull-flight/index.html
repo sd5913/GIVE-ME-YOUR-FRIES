@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GIVE ME YOUR FRIES! · 海鸥俯冲</title>
 <link rel="stylesheet" href="flight.css?v=40">
-<link rel="stylesheet" href="pier-menu.css?v=37">
+<link rel="stylesheet" href="pier-menu.css?v=43">
+<link rel="stylesheet" href="welcome-cover.css?v=1">
 </head>
 <body>
 <main id="stage" data-phase="welcome" aria-label="海鸥俯冲">
@@ -38,8 +39,9 @@
         </g>
   </defs></svg>
   <section id="welcome" aria-labelledby="welcomeTitle">
+    <img id="coverPoster" src="assets/welcome-pier.png" alt="" fetchpriority="high">
+    <canvas id="coverWings" width="1538" height="355" aria-hidden="true"></canvas>
     <button id="pokeGull" class="mascot-button" type="button" aria-label="逗逗海鸥">
-      <img src="assets/body-control.svg" alt="">
     </button>
     <h1 id="welcomeTitle"><span>交出你的</span><em>薯条！</em></h1>
     <p id="gullQuip" aria-live="polite">看什么看？我只拿一根。</p>
@@ -170,6 +172,10 @@
       <span class="card-art card-art-two" aria-hidden="true"><canvas id="levelArt2" width="640" height="360"></canvas><span class="card-fries">FRIES!</span></span>
         <span class="card-copy"><b>LEVEL 02</b><strong>The Great Fry Heist</strong><span>黄昏港口夜市 · 连续偷薯条</span></span>
       </button>
+      <button id="levelCard3" class="level-card" type="button" aria-pressed="false" data-level="3">
+        <span class="card-art"><canvas id="levelArt3" width="640" height="360"></canvas></span>
+        <span class="card-copy"><b>LEVEL 03</b><strong>Mirror Pier</strong><span lang="zh">海鸥模仿秀 · 穿过剪影门</span><span lang="en">Copy the pose to clear each gate</span></span>
+      </button>
     </div>
     <div class="selection-instruction"><div id="selectFlap" hidden aria-hidden="true"></div><p id="levelSelectHint" class="level-hint">左右方向键切换 · 空格确认</p></div>
     <button type="button" id="repeatPractice" hidden>重练动作</button>
@@ -236,13 +242,14 @@
 </aside>
 </main>
 
-<script src="language.js?v=41"></script>
-<script src="scene.js?v=41"></script>
-<script src="levels.js?v=runner04"></script>
-<script src="obstacles.js?v=swoop1"></script>
+<script src="language.js?v=43"></script>
+<script src="scene.js?v=43"></script>
+<script src="levels.js?v=43"></script>
+<script src="obstacles.js?v=43"></script>
 <script src="guide.js?v=41"></script>
-<script src="flight.js?v=41"></script>
-<script src="pier-menu.js"></script>
+<script src="flight.js?v=43"></script>
+<script src="pier-menu.js?v=43"></script>
 <script src="harbor.js?v=glide2"></script>
+<script src="welcome-cover.js?v=1"></script>
 </body>
 </html>

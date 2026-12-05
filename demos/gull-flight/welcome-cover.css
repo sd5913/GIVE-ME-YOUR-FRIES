@@ -1,0 +1,62 @@
+/* One poster coordinate system keeps translated controls attached to the artwork. */
+#stage[data-phase=welcome] {
+  --cover-w:min(100vw,180dvh);
+  --cover-h:min(100dvh,78vw);
+  background:#80c9ed;
+}
+#stage[data-phase=welcome] .shade {
+  background:linear-gradient(#64bcf0,#c6e7f7 53%,#438fbb 60%,#dfa16f 94%);
+}
+#stage[data-phase=welcome] :is(#welcome,.chrome) {
+  position:absolute;inset:50% auto auto 50%;translate:-50% -50%;
+  width:var(--cover-w);height:var(--cover-h);margin:0;padding:0;
+  container-type:inline-size;
+}
+#stage[data-phase=welcome] .chrome {pointer-events:none}
+#stage[data-phase=welcome] .tools button {pointer-events:auto}
+#welcome #coverPoster,#welcome #coverWings {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#welcome #coverWings {height:34.7358%}
+#welcome #pokeGull {inset:1% auto auto 14%;width:69%;height:27%;opacity:1;background:none;filter:none;transform:none;animation:none}
+#welcome #welcomeTitle {position:absolute;inset:27.8% auto auto 31.5%;width:39.6%;height:35.9%;pointer-events:none;margin:0;font-size:0}
+#welcome #welcomeTitle>* {opacity:0}
+html:lang(en) #welcomeTitle {background:url(assets/welcome-title-en.svg) center/100% 100% no-repeat}
+#stage[data-phase=welcome] .tools :is(#welcomeLanguage,#sound,#fullscreen),
+#welcome #gullQuip,#welcome #enterPier,#welcome nav button {
+  position:absolute;inset:auto;margin:0;min-width:0;min-height:0;padding:0 .3em;
+  display:flex;align-items:center;justify-content:center;gap:.25em;
+  border:0;border-radius:999px;background:linear-gradient(#fff7eb,#fff0d6);
+  color:#0b354b;font:italic 850 1.85cqw/1 system-ui,sans-serif;
+  text-shadow:none;box-shadow:none;white-space:nowrap;transform:none;
+}
+#stage[data-phase=welcome] .tools #welcomeLanguage {left:2.75%;top:1.85%;width:9.6%;height:5.25%}
+#stage[data-phase=welcome] .tools #sound {left:74.65%;top:1.96%;width:10.3%;height:5.2%}
+#stage[data-phase=welcome] .tools #fullscreen {left:87.2%;top:1.96%;width:10.35%;height:5.2%}
+#stage[data-phase=welcome] #sound::after {content:'◖))';font-style:normal;font-size:.72em}
+#stage[data-phase=welcome] #fullscreen::after {content:'⛶';font-style:normal}
+#welcome #gullQuip {left:36.24%;top:64.27%;width:27.22%;height:5.25%;font-size:1.95cqw}
+html:lang(en) #welcome #gullQuip {font-size:1.55cqw}
+#welcome #gullQuip {white-space:normal;text-wrap:balance;line-height:1.03}
+#welcome #enterPier {left:32.05%;top:71.95%;width:34.1%;height:11.05%;background:linear-gradient(155deg,#ffdc77,#ffbe26);font-size:4.35cqw}
+#welcome #enterPier::after {content:'▶';font-size:.67em}
+#welcome nav {display:contents}
+#welcome nav button {top:87.67%;height:5.11%;font-size:1.62cqw}
+#welcome #routeEntry {left:25.43%;width:14.53%}
+#welcome #howEntry {left:43.51%;width:13.77%}
+#welcome #setupEntry {left:61.16%;width:13.2%}
+#welcome #routeEntry::before {content:'⚑'}
+#welcome #howEntry::before {content:'?'}
+#welcome #setupEntry::before {content:'⚙'}
+/* The reference labels are already typeset in Chinese. Preserve their exact
+   outlines, keeping real focusable controls and live status in both languages. */
+html:lang(zh) #stage[data-phase=welcome] .tools button:not([aria-pressed=true]),
+html:lang(zh) #welcome :is(#enterPier,nav button),
+html:lang(zh) #welcome #gullQuip:not(.changed) {color:transparent;background:transparent}
+#welcome button:focus-visible,#stage[data-phase=welcome] .tools button:focus-visible {outline:3px solid #0a5174;outline-offset:3px}
+@media(max-aspect-ratio:1/1){
+  #stage[data-phase=welcome] {--cover-h:72vw}
+  #welcome nav button::after,#stage[data-phase=welcome] .tools button::before {content:'';position:absolute;inset:-9px 0}
+}
+html:lang(en) #stage[data-phase=welcome] .tools #fullscreen {font-size:1.5cqw;gap:.14em}
+html:lang(zh) #stage[data-phase=welcome] .tools :is(#welcomeLanguage,#sound,#fullscreen):not([aria-pressed=true]),
+html:lang(zh) #stage[data-phase=welcome] #welcome :is(#enterPier,#routeEntry,#howEntry,#setupEntry) {color:transparent;background:transparent}
+:fullscreen:lang(zh) #stage[data-phase=welcome] .tools #fullscreen {color:var(--pier-ink);background:var(--pier-paper)}

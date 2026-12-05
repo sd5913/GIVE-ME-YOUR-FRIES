@@ -68,3 +68,10 @@ html:lang(zh) #pierHelp [lang=en],html:lang(en) #pierHelp [lang=zh]{display:none
 #calibrationScreen #calibrationCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #calibrationScreen .calibration-instructions{grid-area:2/2/3/3;align-self:start;min-width:0;backdrop-filter:none}
 #stage[data-phase=calibrating] #motionStatus{display:none}
+
+/* Every route is directly reachable by touch as well as lean or arrow keys. */
+#levelSelect .level-cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vw}
+#levelSelect[data-selected] .level-cards :is(#levelCard1,#levelCard2,#levelCard3) {
+  position:relative;left:auto;top:auto;width:100%;transform:none;scale:.96;visibility:visible
+}
+#levelSelect[data-selected] .level-cards :is(#levelCard1,#levelCard2,#levelCard3).selected {scale:1}

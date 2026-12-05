@@ -8,6 +8,7 @@ const OBSTACLE_TYPES={
 };
 const FLIGHT_TUNING={
   1:{base:130,flap:35,max:300,hold:.6,decay:1.5},
+  3:{base:145,flap:36,max:310,hold:.6,decay:1.5},
   2:{base:145,flap:40,max:360,hold:.6,decay:1.5}
 };
 const FLIGHT_HEIGHTS=[65,155,215];
@@ -44,7 +45,13 @@ function obstacleCollision(o,g,time){
 }
 function flightSpeed(g){
  const tune=FLIGHT_TUNING[currentLevel];
- const speed=limit(tune.base+(g.momentum||0),tune.base,tune.max);
+ let speed=limit(tune.base+(g.momentum||0),tune.base,tune.max);
+ const cruise=LEVELS[currentLevel].cruise;
+ if(cruise && g.z>cruise.start){
+   const t=limit((g.z-cruise.start)/cruise.ramp,0,1);
+   const pace=(speed-tune.base)/(tune.max-tune.base);
+   speed+=(cruise.min+pace*(cruise.max-cruise.min)-speed)*t;
+ }
  return (landingApproach(g)?Math.min(160,speed):speed)*(g.slow?0.62:1);
 }
 function setFlightHeight(g,level){
