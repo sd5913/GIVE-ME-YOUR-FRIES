@@ -24,7 +24,7 @@ const TRACKING_GRACE = 320;
 const CALIBRATION_MS = 2000;
 const STAND_ESCAPE={restOut:.53,restSpan:1.35,openOut:.72,openSpan:1.65,restMs:65,holdMs:160,maxGapMs:240};
 const BODY_INPUT = Object.freeze({escapeSpan:1.5,escapeOut:.60,escapeMs:100,grabGuardMs:80,
-  squatEnter:.20,squatRelease:.10,menuSpan:1.15,menuTravel:.13,
+  squatEnter:.20,squatRelease:.10,menuSpan:1.15,menuTravel:.13,menuCenterMs:160,
   handGraceMs:900,handConfirmMs:33,flapSpan:1.25,flapTravel:.16,flapCooldownMs:120});
 const BODY_INPUT_PERF=Object.freeze({poseIntervalMs:50,handIntervalMs:60,poseWidth:480});
 const VISION_ROOTS = [
@@ -975,10 +975,15 @@ function updateFlight(dt) {
     if(game.phase==='result')return;
     const next=game.npcs[game.npcIndex+1];
     if(next && game.z>=next.z-650){
-      game.npcIndex++;game.target=next.lane;game.blocked=next.lane;
+      game.npcIndex++;
       game.cartonLitAt=null;TRAY_Z=next.z;APPROACH_LIMIT=TRAY_Z-293;game.ready=false;game.grabReady=false;
       game.palmReady=false;game.pendingGrab=false;game.attack=null;
-      setPhase('approach');refreshCue();
+      if(game.carry>=MAX_FRIES){
+        next.skipped=true;
+      }else{
+        game.target=next.lane;game.blocked=next.lane;
+        setPhase('approach');
+      }
     }
     refreshCue();
     if (game.remaining <= 0) {
@@ -1164,6 +1169,10 @@ function trackMotion(pose, now) {
   }
   motion.poseAt=now;
   if(menuPhase() && (selectionCountdown||resultConfirmAt!==null))return;
+  if(game.phase==='levelSelect' && (pose.span===null || now-(motion.menuElbowsAt??-Infinity)>TRACKING_GRACE)){
+    motion.menuCenteredAt=null;
+    motion.raised=false;motion.flapLow=motion.flapPeak=null;
+  }
   if(menuPhase() && pose.span!==null){
     if(now-motion.menuElbowsAt>TRACKING_GRACE){motion.raised=false;motion.flapLow=motion.flapPeak=null;}
     motion.menuElbowsAt=now;
@@ -1220,6 +1229,18 @@ function trackMotion(pose, now) {
   if(Math.abs(inputLift)>.2)motion.currentAction=inputLift>0?'拍翅上行':'拍翅下行';
   else motion.currentAction='停止拍翅，自然下降';
   if(menuPhase()){
+    if(game.phase==='levelSelect'){
+      // A bank and its return swing belong to navigation. Start sampling a
+      // confirmation flap only after the shoulders have settled at center.
+      const centered=Math.abs(motion.lean)<=LEAN_CONTROL.neutralDegrees &&
+        Math.abs(pose.shoulderAngle-neutral.shoulderAngle)<=LEAN_CONTROL.neutralDegrees;
+      if(!centered || pose.span<=BODY_INPUT.menuSpan)motion.menuCenteredAt=null;
+      else motion.menuCenteredAt??=now;
+      if(motion.menuCenteredAt==null || now-motion.menuCenteredAt<BODY_INPUT.menuCenterMs){
+        motion.raised=false;motion.flapLow=motion.flapPeak=null;
+        return;
+      }
+    }
     if(pose.span>BODY_INPUT.menuSpan){
       motion.flapPeak??=pose.lift;
       motion.flapLow??=pose.lift;

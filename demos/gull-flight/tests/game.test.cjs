@@ -544,7 +544,7 @@ run('menuPose(0,.2,13350);menuPose(0,-.5,13400);updateResultMenu(13600)');
 assert.equal(run('game.phase'),'levelSelect');assert.equal(run('selectionCountdown'),0);
 run('for(let n=0;n<3;n++){let t=14000+n*500;menuPose(0,-.5,t);for(let i=1;i<=5;i++)menuPose(20,-.5,t+50*i)}');
 assert(run('practiceSelected'));
-run('menuPose(0,.2,15300);menuPose(0,-.5,15350)');
+run('for(let t=15300;t<=15550;t+=50)menuPose(0,-.5,t);menuPose(0,.2,15600);menuPose(0,-.5,15650)');
 assert.equal(run('game.phase'),'handPractice');
 run("currentLevel=2;beginRound('body',true);showResult(false);menuPose(0,-.5,16000);menuPose(0,.2,16050);menuPose(0,-.5,16100);updateResultMenu(16300);updateLevelSelection(3)");
 assert.equal(run('game.phase'),'launch');assert.equal(run('currentLevel'),2);
@@ -650,3 +650,28 @@ const coveEvents=Array.from(run(`[...LEVELS[3].obstacles,...LEVELS[3].poses,
 for(let i=1;i<coveEvents.length;i++)assert(coveEvents[i]-coveEvents[i-1]>=750);
 assert(run('RUNNER.renderDistance-RUNNER.fadeDistance>5*FLIGHT_TUNING[2].max'));
 console.log('PASS: distant obstacles survive depth sorting, full visibility precedes action cues, and cove encounters are spaced.');
+
+for(const input of ['body','keyboard']){
+ run(`currentLevel=2;beginRound('${input}',true);game.npcIndex=2;setPhase('chase');
+ game.z=game.npcs[3].z-651;game.carry=MAX_FRIES;game.obstacles=[];game.remaining=30;
+ updateFlight(.04);`);
+ assert.equal(run('game.phase'),'chase');assert(run('game.npcs[3].skipped'));
+ run('while(game.z<game.npcs[3].z+80)updateFlight(.04);flap()');
+ assert.equal(run('game.phase'),'chase');assert.equal(run('game.carry'),12);
+ assert.equal(run('game.npcs[3].attack'),null);assert.equal(run('game.heightLevel'),1);
+ run("game.x=nestX(game);game.laneTarget=Math.sign(game.x);game.laneFrom=game.x;game.z=NEST_Z-1;updateFlight(.04);for(let i=0;i<100&&game.phase==='home';i++)updateFlight(.04)");
+ assert.equal(run('game.deposited'),12);
+}
+run(`startLevelSelection('body');trackingPaused=false;neutral={lift:-.5,shoulderAngle:0,headAngle:0};
+ for(let t=20000;t<20300;t+=50)menuPose(0,-.5,t);
+ function leanRight(t){
+   menuPose(18,-.5,t);menuPose(18,-.2,t+50);menuPose(18,.1,t+100);
+   menuPose(18,-.4,t+150);menuPose(18,-.5,t+200);
+ }
+ leanRight(20300);`);
+assert.equal(run('selectedLevel'),2);assert.equal(run('selectionCountdown'),0);
+run('menuPose(0,.2,20550);menuPose(0,-.5,20600);leanRight(20650)');
+assert.equal(run('selectedLevel'),3);assert.equal(run('selectionCountdown'),0);
+run('for(let t=20900;t<21200;t+=50)menuPose(0,-.5,t);menuPose(0,.2,21200);menuPose(0,-.5,21250)');
+assert.equal(run('selectedLevel'),3);assert.equal(run('selectionCountdown'),3);
+console.log('PASS: full load bypasses final stand and banks twelve; two right leans select level three, fresh centered flap confirms.');
