@@ -1,89 +1,54 @@
-<p align="center">
-  <img src="docs/showcase/brand/hero.webp" width="960" alt="GIVE ME YOUR FRIES! A gull flies off with fries above a sunny seaside pier.">
-</p>
+<a href="https://sd5913.github.io/GIVE-ME-YOUR-FRIES/"><img src="docs/showcase/brand/hero.webp" width="1100" alt="GIVE ME YOUR FRIES!"></a>
 
-You're a seagull. Grab the fries and flap back to your nest before the tourist catches you!
+**One more fry?** The tourist is turning red. You have a wingbeat to decide whether dinner is worth it.
 
-**[▶ Play Now](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/)**
+**[▶ Play now](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/)**　·　[简体中文](docs/README.zh-CN.md)　·　[Controls & setup](docs/gameplay-guide.md)
 
-[简体中文](docs/README.zh-CN.md) · [Gull moves](#learn-the-gull-moves) · [Adventure](#the-fry-heist-adventure) · [Meet the team](#thanks-for-flying-with-us)
+## 🪽 Learn the Gull Moves
 
-## Your Body Is the Controller
-
-A full-body motion-controlled browser game. Choose **Camera** or **Keyboard** to play the same adventure. In Camera mode, stand back, calibrate, and follow the gull's practice moves.
-
-## Learn the Gull Moves
+Stand back until the camera can see your shoulders, elbows and hands. Calibrate, then flap twice to launch. Keyboard pilots fly the same routes.
 
 <table>
-<tr>
-<td align="center"><img src="docs/showcase/motion/gull-flap-cream.gif" width="150" alt="Gull lifting and lowering its wings."><br><b>Flap</b><br>Lift your elbows, flap down.</td>
-<td align="center"><img src="docs/showcase/motion/gull-lean-left-cream.gif" width="150" alt="Gull leaning left."><br><b>Lean left</b><br>Steer around trouble.</td>
-</tr>
-<tr>
-<td align="center"><img src="docs/showcase/motion/gull-lean-right-cream.gif" width="150" alt="Gull leaning right."><br><b>Lean right</b><br>Line up with fries.</td>
-<td align="center"><img src="docs/showcase/motion/gull-descend-cream.gif" width="150" alt="Gull crouching down."><br><b>Crouch</b><br>Descend toward the tray.</td>
-</tr>
-<tr>
-<td align="center"><img src="docs/showcase/motion/gull-grab-cream.gif" width="150" alt="Gull opening and closing both hands."><br><b>Grab</b><br>Open, fist, repeat. Either hand works.</td>
-<td align="center"><img src="docs/showcase/motion/gull-return.gif" width="150" alt="Gull returning to a nest."><br><b>Return</b><br>Line up with your nest.</td>
-</tr>
+<tr><td width="33%" align="center"><img src="demos/gull-flight/assets/tutorial/flap.gif" width="120" alt="Flap"><br><b>Flap</b><br>Lift both elbows and flap down.</td><td width="33%" align="center"><img src="demos/gull-flight/assets/tutorial/left.gif" width="120" alt="Lean left"><br><b>Lean left</b><br>Tip your torso toward the left lane.</td><td width="33%" align="center"><img src="demos/gull-flight/assets/tutorial/right.gif" width="120" alt="Lean right"><br><b>Lean right</b><br>Tip right to line up with a tray.</td></tr>
+<tr><td width="33%" align="center"><img src="demos/gull-flight/assets/tutorial/glide.gif" width="120" alt="Crouch"><br><b>Crouch</b><br>Bend your knees to dive toward the tray.</td><td width="33%" align="center"><img src="demos/gull-flight/assets/tutorial/grab.gif" width="120" alt="Grab"><br><b>Grab</b><br>Open a hand, then close that same fist for one fry.</td><td width="33%" align="center"><img src="docs/showcase/motion/gull-success.gif" width="120" alt="Fly home"><br><b>Fly home</b><br>Spread your arms to escape. Line up with the nest and land.</td></tr>
 </table>
 
-**Escape** by spreading your arms outward or flapping both elbows up and down.
+## 🍟 The Fry Heist Adventure
 
-Keyboard controls and camera setup are in the [gameplay guide](docs/gameplay-guide.md).
+<table>
+<tr><td width="50%" align="center"><img src="docs/showcase/gameplay/level-01.webp" width="450" alt="Flight School"><br><b>Flight School</b><br>One tourist, one sunny pier. Learn the grab and bring your first fry home.</td><td width="50%" align="center"><img src="docs/showcase/gameplay/level-02.webp" width="450" alt="The Great Fry Heist"><br><b>The Great Fry Heist</b><br>Pick your targets at the evening market. Your claws can hold twelve fries.</td></tr>
+</table>
 
-## High Risk. High Fries.
+**Aurora Cove** takes the chase into the night with pose walls, headwinds and a hidden fry stand. [See the concept for the planned stretch and balance expansion](docs/showcase/roadmap/level-03-concept.webp).
 
-Steal more or escape now? Visitors start getting angry when you linger near their fries. Only fries delivered to your nest count.
+## 🚧 Watch Your Wings!
 
-<p align="center">
-  <img src="docs/showcase/motion/gull-success-cream.gif" width="200" alt="Gull lands happily with fries.">
-  <img src="docs/showcase/motion/gull-fail-cream.gif" width="200" alt="Gull returns empty-handed.">
-</p>
+Read the next silhouette before you pass the one in front. A crate wall calls for height; a low canopy calls for exactly the opposite.
 
-## The Fry Heist Adventure
+<table>
+<tr><td width="33%" align="center"><img src="docs/showcase/world/field-guide/fish-crate.webp" width="100" alt="Fish crate"><br><b>Fish crate</b><br>One wooden box sits low on the deck. Climb over it or lean past.</td><td width="33%" align="center"><img src="docs/showcase/world/field-guide/flowers.webp" width="100" alt="Flower planter"><br><b>Flower planter</b><br>The yellow flower bed blocks a low lane. Take the clear side.</td><td width="33%" align="center"><img src="docs/showcase/world/field-guide/potted.webp" width="100" alt="Potted crate"><br><b>Potted crate</b><br>The white pot adds height to the box. Give its leaves some clearance.</td></tr>
+<tr><td width="33%" align="center"><img src="docs/showcase/world/field-guide/wall.webp" width="100" alt="Crate walls"><br><b>Crate walls</b><br>Flap over the stack. Tall walls need high flight. In a headwind, follow the flap cue.</td><td width="33%" align="center"><img src="docs/showcase/world/field-guide/sign.webp" width="100" alt="Road sign"><br><b>Road sign</b><br>The round sign catches wings at its face and near its post. Switch lanes.</td><td width="33%" align="center"><img src="docs/showcase/world/field-guide/parasol.webp" width="100" alt="Parasol"><br><b>Parasol</b><br>The canopy spreads well beyond its pole. Go around the whole umbrella.</td></tr>
+<tr><td width="33%" align="center"><img src="docs/showcase/world/field-guide/bunting.webp" width="100" alt="Low bunting"><br><b>Low bunting</b><br>A string of flags spans a lane. Lean around its posts.</td><td width="33%" align="center"><img src="docs/showcase/world/field-guide/restaurant.webp" width="100" alt="Hanging sign"><br><b>Hanging sign</b><br>The FRITES board marks a blocked lane. Pass down the other side.</td><td width="33%" align="center"><img src="docs/showcase/world/field-guide/cart.webp" width="100" alt="Moving cart"><br><b>Moving cart</b><br>The snack cart rolls across the pier. Watch the wheels and pass behind it.</td></tr>
+<tr><td width="33%" align="center"><img src="docs/showcase/world/field-guide/gull.webp" width="100" alt="Rival gull"><br><b>Rival gull</b><br>A gull patrols sideways at mid-height. Change height to slip past.</td><td width="33%" align="center"><img src="docs/showcase/world/field-guide/canopy.webp" width="100" alt="Low canopy"><br><b>Low canopy</b><br>The awning crosses the route overhead. Crouch early and glide underneath.</td><td width="33%" align="center"><img src="demos/gull-flight/assets/harbor/leaf-nest.png" width="100" alt="Safe landing"><br><b>Safe landing</b><br>Aim for the red flag. Only fries delivered to the nest count.</td></tr>
+</table>
 
-**Flight School** — Learn to fly, raid a visitor's fries, dodge obstacles, and find your nest.
+## 🍽 Back at the Nest
 
-<p align="center"><img src="docs/showcase/gameplay/level-01.webp" width="960" alt="Flight School gameplay: a sunny pier, flight practice and a visitor ahead."></p>
-
-**The Great Fry Heist** — Raid the evening market, choose your targets, and carry up to twelve fries home.
-
-<p align="center"><img src="docs/showcase/gameplay/level-02.webp" width="960" alt="The Great Fry Heist gameplay: taking fries while the visitor anger countdown runs."></p>
-
-**Aurora Cove** — Fly through a different nightscape with pose walls, headwinds, and a hidden fry stand.
-
-## What's Next, Gull?
-
-**Planned — yoga-inspired expansion.** We're exploring stretches and balance challenges for Level 03.
-
-<p align="center"><img src="docs/showcase/roadmap/level-03-concept.webp" width="960" alt="Planned yoga-inspired expansion for Aurora Cove. Concept illustration, not gameplay."></p>
-
-## Watch Your Wings!
-
-Meet 11 obstacle families along the pier. Standard, tall and headwind crate walls are grouped together.
-
-<p align="center"><img src="docs/showcase/world/asset-board.webp" width="960" alt="Road obstacles: fish crate, flower planter, potted crate, crate walls, road sign, parasol, low bunting, hanging sign, moving cart, rival gull and low canopy."></p>
+<table>
+<tr><td width="50%" align="center"><img src="demos/gull-flight/assets/harbor/result-feast.gif" width="125" alt="Feast for the flock"><br><b>Feast for the flock</b><br>Bring fries home and the flock shares dinner.</td><td width="50%" align="center"><img src="demos/gull-flight/assets/harbor/result-empty.gif" width="125" alt="Air for dinner"><br><b>Air for dinner</b><br>Land empty-clawed and dinner comes in an empty carton.</td></tr>
+</table>
 
 ## Thanks for Flying with Us!
 
-<p align="center"><img src="docs/showcase/motion/gull-share-cream.gif" width="200" alt="Two gulls sharing their fries."></p>
-
 <table>
-<tr>
-<td align="center"><img src="docs/showcase/team/only-serenalin.jpg" width="120" alt="Only-SerenaLIN's gull avatar wearing aviator goggles and dreaming of fries."><br><a href="https://github.com/Only-SerenaLIN"><b>Only-SerenaLIN</b></a><br>LIN Ziqing</td>
-<td align="center"><img src="docs/showcase/team/naomii-iom.jpg" width="120" alt="Naomii-iom's gull avatar wearing pink sunglasses and a hibiscus flower."><br><a href="https://github.com/Naomii-iom"><b>Naomii-iom</b></a><br>Liu Yuchen</td>
-</tr>
+<tr><td width="50%" align="center"><img src="docs/showcase/team/only-serenalin.jpg" width="84" alt="Only-SerenaLIN"><br><a href="https://github.com/Only-SerenaLIN"><b>Only-SerenaLIN</b></a><br>LIN Ziqing</td><td width="50%" align="center"><img src="docs/showcase/team/naomii-iom.jpg" width="84" alt="Naomii-iom"><br><a href="https://github.com/Naomii-iom"><b>Naomii-iom</b></a><br>Liu Yuchen</td></tr>
 </table>
 
 [Gameplay guide](docs/gameplay-guide.md) · [Development notes](docs/full-body-big-screen-plan.md) · [Changelog](CHANGELOG.md)
 
 <details>
-<summary>Archived prototype — Gesture Harbor</summary>
+<summary>Archived prototype · Gesture Harbor</summary>
 
-Our earlier solo/duo gesture game is archived and no longer in development.
-
-[Open the archived prototype](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/GIVE_ME_YOUR_FRIES_DUO_GESTURE.html) · [Previous guide](docs/readme-2026-12-03-archive.md#version-2--gesture-harbor-game-v24)
+The earlier solo/duo gesture game is archived. [Play the prototype](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/GIVE_ME_YOUR_FRIES_DUO_GESTURE.html) · [Original guide](docs/readme-2026-12-03-archive.md#version-2--gesture-harbor-game-v24)
 
 </details>

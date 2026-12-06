@@ -1,80 +1,47 @@
-<p align="center">
-  <img src="showcase/brand/hero.webp" width="960" alt="GIVE ME YOUR FRIES! A gull flies off with fries above a sunny seaside pier.">
-</p>
+<a href="https://sd5913.github.io/GIVE-ME-YOUR-FRIES/"><img src="showcase/brand/hero.webp" width="1100" alt="GIVE ME YOUR FRIES!"></a>
 
-你是一只海鸥。抢走薯条，赶在游客抓住你之前，拍翅飞回自己的巢！
+**再抢一根？** 游客的脸已经红了。是松爪起飞，还是赌他晚一秒转身？
 
-**[▶ 开始游戏](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/)**
+**[▶ 开始抢薯条](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/)**　·　[English](../README.md)　·　[操作与校准](gameplay-guide.md#简体中文)
 
-[English](../README.md) · [海鸥动作](#学会海鸥的动作) · [关卡冒险](#薯条大冒险) · [认识团队](#感谢你和我们一起飞翔)
+## 🪽 学会海鸥的动作
 
-## 用身体控制海鸥
-
-这是一款全身体感浏览器游戏。选择 **Camera 摄像头**或 **Keyboard 键盘**，体验同一场冒险。摄像头模式下，后退留出动作空间，完成校准，再跟着海鸥练习。
-
-## 学会海鸥的动作
+退后一步，让镜头看见双肩、双肘和双手。站稳校准，拍两下翅膀起飞。选键盘也能飞同样的路线。
 
 <table>
-<tr>
-<td align="center"><img src="showcase/motion/gull-flap-cream.gif" width="150" alt="Gull lifting and lowering its wings."><br><b>拍翅</b><br>抬起双肘，再向下拍动。</td>
-<td align="center"><img src="showcase/motion/gull-lean-left-cream.gif" width="150" alt="Gull leaning left."><br><b>左倾</b><br>侧倾绕开障碍。</td>
-</tr>
-<tr>
-<td align="center"><img src="showcase/motion/gull-lean-right-cream.gif" width="150" alt="Gull leaning right."><br><b>右倾</b><br>对准游客的薯条。</td>
-<td align="center"><img src="showcase/motion/gull-descend-cream.gif" width="150" alt="Gull crouching down."><br><b>下蹲</b><br>降低高度，靠近薯条盒。</td>
-</tr>
-<tr>
-<td align="center"><img src="showcase/motion/gull-grab-cream.gif" width="150" alt="Gull opening and closing both hands."><br><b>抓取</b><br>张手、握拳、再张手。单手双手都可以。</td>
-<td align="center"><img src="showcase/motion/gull-return.gif" width="150" alt="Gull returning to a nest."><br><b>回巢</b><br>对准自己的巢穴。</td>
-</tr>
+<tr><td width="33%" align="center"><img src="../demos/gull-flight/assets/tutorial/flap.gif" width="120" alt="拍翅"><br><b>拍翅</b><br>双肘抬起再下拍，升空越障。</td><td width="33%" align="center"><img src="../demos/gull-flight/assets/tutorial/left.gif" width="120" alt="左倾"><br><b>左倾</b><br>身体向左倾，切进左侧航道。</td><td width="33%" align="center"><img src="../demos/gull-flight/assets/tutorial/right.gif" width="120" alt="右倾"><br><b>右倾</b><br>向右倾身，对准游客手里的薯条。</td></tr>
+<tr><td width="33%" align="center"><img src="../demos/gull-flight/assets/tutorial/glide.gif" width="120" alt="俯冲"><br><b>俯冲</b><br>屈膝下蹲，滑向薯条盒。</td><td width="33%" align="center"><img src="../demos/gull-flight/assets/tutorial/grab.gif" width="120" alt="抓取"><br><b>抓取</b><br>张开手掌，再用同一只手握拳，一次一根。</td><td width="33%" align="center"><img src="showcase/motion/gull-success.gif" width="120" alt="回巢"><br><b>回巢</b><br>展臂逃离游客，对准自己的巢落下。</td></tr>
 </table>
 
-想要**逃跑**时，主动向两侧展臂，或抬起双肘再下拍一次。
+## 🍟 薯条大冒险
 
-键盘操作与摄像头设置见[详细玩法](gameplay-guide.md#简体中文)。
+<table>
+<tr><td width="50%" align="center"><img src="showcase/gameplay/level-01.webp" width="450" alt="飞行学校"><br><b>飞行学校</b><br>白天的栈道只有一个目标。练好抓取，把第一根薯条送回家。</td><td width="50%" align="center"><img src="showcase/gameplay/level-02.webp" width="450" alt="薯条大劫案"><br><b>薯条大劫案</b><br>飞过黄昏集市，自己决定抢哪一摊。两只爪子最多带走十二根。</td></tr>
+</table>
 
-## 再抢一根，还是赶紧逃？
+**极光海湾**把追逐带进夜色：穿过动作墙，迎着逆风拍翅，寻找隐藏薯条摊。[看看规划中的伸展与平衡挑战概念图](showcase/roadmap/level-03-concept.webp)。
 
-停留在薯条附近，游客就会开始生气。是继续冒险，还是立即逃跑？送回巢里的薯条才算数。
+## 🚧 小心前方障碍
 
-<p align="center">
-  <img src="showcase/motion/gull-success-cream.gif" width="200" alt="Gull lands happily with fries.">
-  <img src="showcase/motion/gull-fail-cream.gif" width="200" alt="Gull returns empty-handed.">
-</p>
+过眼前这一关时，先瞄一眼后面的轮廓。同样横在路上，箱墙要往上飞，棚顶却要往下钻。
 
-## 薯条大冒险
+<table>
+<tr><td width="33%" align="center"><img src="showcase/world/field-guide/fish-crate.webp" width="100" alt="鱼箱"><br><b>鱼箱</b><br>单只木箱贴着地面。升一档飞过去，也可以侧倾绕开。</td><td width="33%" align="center"><img src="showcase/world/field-guide/flowers.webp" width="100" alt="花槽"><br><b>花槽</b><br>黄花铺满一条低空航线，往空的一侧倾身。</td><td width="33%" align="center"><img src="showcase/world/field-guide/potted.webp" width="100" alt="盆栽木箱"><br><b>盆栽木箱</b><br>白花盆垫在木箱上，比普通鱼箱高。提前升高或换道。</td></tr>
+<tr><td width="33%" align="center"><img src="showcase/world/field-guide/wall.webp" width="100" alt="箱墙"><br><b>箱墙</b><br>拍翅越过整排箱子，高墙要飞到高空。逆风时跟随连续拍翅提示。</td><td width="33%" align="center"><img src="showcase/world/field-guide/sign.webp" width="100" alt="禁鸥路牌"><br><b>禁鸥路牌</b><br>圆牌和立柱都会挡路，看见牌面就往另一侧飞。</td><td width="33%" align="center"><img src="showcase/world/field-guide/parasol.webp" width="100" alt="遮阳伞"><br><b>遮阳伞</b><br>伞面比伞杆宽得多，换道绕过整个伞面。</td></tr>
+<tr><td width="33%" align="center"><img src="showcase/world/field-guide/bunting.webp" width="100" alt="低挂彩旗"><br><b>低挂彩旗</b><br>旗绳横在航线上，侧倾从旗架外绕行。</td><td width="33%" align="center"><img src="showcase/world/field-guide/restaurant.webp" width="100" alt="餐厅招牌"><br><b>餐厅招牌</b><br>写着 FRITES 的招牌挡住一侧，走另一条航线。</td><td width="33%" align="center"><img src="showcase/world/field-guide/cart.webp" width="100" alt="移动餐车"><br><b>移动餐车</b><br>餐车横穿栈道，先看车轮往哪边滚，再从车后穿过去。</td></tr>
+<tr><td width="33%" align="center"><img src="showcase/world/field-guide/gull.webp" width="100" alt="拦路海鸥"><br><b>拦路海鸥</b><br>这位同行在中空左右巡游，提前改变高度避开它。</td><td width="33%" align="center"><img src="showcase/world/field-guide/canopy.webp" width="100" alt="低矮棚顶"><br><b>低矮棚顶</b><br>棚顶横跨航线，提前下蹲降到低空，从棚下穿过。</td><td width="33%" align="center"><img src="../demos/gull-flight/assets/harbor/leaf-nest.png" width="100" alt="安全着陆"><br><b>安全着陆</b><br>认准红旗，落进巢里。送到家的薯条才算数。</td></tr>
+</table>
 
-**Flight School · 飞行学校** — 学会飞翔，抢走游客的薯条，躲过障碍，找到自己的巢。
+## 🍽 今天巢里吃什么？
 
-<p align="center"><img src="showcase/gameplay/level-01.webp" width="960" alt="第一关白天栈道：飞行教学与前方游客。"></p>
-
-**The Great Fry Heist · 薯条大劫案** — 飞进黄昏集市，自选偷窃目标，最多带着十二根薯条回家。
-
-<p align="center"><img src="showcase/gameplay/level-02.webp" width="960" alt="第二关黄昏集市：抓取薯条与游客生气倒计时。"></p>
-
-**Aurora Cove · 极光海湾** — 穿过夜色中的动作墙，迎着逆风拍翅，寻找隐藏薯条摊。
-
-## 海鸥的下一次冒险
-
-**规划中 · 瑜伽启发式扩展。** 我们正在探索将伸展与平衡挑战加入第三关。
-
-<p align="center"><img src="showcase/roadmap/level-03-concept.webp" width="960" alt="规划中：第三关瑜伽启发式扩展概念图，非实机画面。"></p>
-
-## 小心前方障碍
-
-沿途共有 11 类碰撞障碍；普通、高箱墙与逆风箱堆合并为箱墙一类。
-
-<p align="center"><img src="showcase/world/asset-board.webp" width="960" alt="道路碰撞障碍：木箱、花槽、盆栽箱、箱墙、路牌、遮阳伞、低彩旗、悬挂招牌、移动推车、海鸥和低棚。"></p>
+<table>
+<tr><td width="50%" align="center"><img src="../demos/gull-flight/assets/harbor/result-feast.gif" width="125" alt="全巢开席"><br><b>全巢开席</b><br>带回薯条，全巢一起分。</td><td width="50%" align="center"><img src="../demos/gull-flight/assets/harbor/result-empty.gif" width="125" alt="今日菜单：空气"><br><b>今日菜单：空气</b><br>两爪空空，今晚对着空桶开饭。</td></tr>
+</table>
 
 ## 感谢你和我们一起飞翔
 
-<p align="center"><img src="showcase/motion/gull-share-cream.gif" width="200" alt="Two gulls sharing their fries."></p>
-
 <table>
-<tr>
-<td align="center"><img src="showcase/team/only-serenalin.jpg" width="120" alt="Only-SerenaLIN's gull avatar wearing aviator goggles and dreaming of fries."><br><a href="https://github.com/Only-SerenaLIN"><b>Only-SerenaLIN</b></a><br>LIN Ziqing</td>
-<td align="center"><img src="showcase/team/naomii-iom.jpg" width="120" alt="Naomii-iom's gull avatar wearing pink sunglasses and a hibiscus flower."><br><a href="https://github.com/Naomii-iom"><b>Naomii-iom</b></a><br>Liu Yuchen</td>
-</tr>
+<tr><td width="50%" align="center"><img src="showcase/team/only-serenalin.jpg" width="84" alt="Only-SerenaLIN"><br><a href="https://github.com/Only-SerenaLIN"><b>Only-SerenaLIN</b></a><br>LIN Ziqing</td><td width="50%" align="center"><img src="showcase/team/naomii-iom.jpg" width="84" alt="Naomii-iom"><br><a href="https://github.com/Naomii-iom"><b>Naomii-iom</b></a><br>Liu Yuchen</td></tr>
 </table>
 
 [详细玩法](gameplay-guide.md#简体中文) · [开发记录](full-body-big-screen-plan.md) · [更新日志](../CHANGELOG.md)
@@ -82,8 +49,6 @@
 <details>
 <summary>归档原型 · 手势海港</summary>
 
-早期单人／双人手势游戏已归档，停止开发。
-
-[打开归档原型](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/GIVE_ME_YOUR_FRIES_DUO_GESTURE.html) · [旧版指南](readme-2026-12-03-archive.md#version-2--gesture-harbor-game-v24)
+早期的单人／双人手势游戏已归档。 [试玩原型](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/GIVE_ME_YOUR_FRIES_DUO_GESTURE.html) · [旧版指南](readme-2026-12-03-archive.md#version-2--gesture-harbor-game-v24)
 
 </details>
