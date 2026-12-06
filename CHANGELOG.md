@@ -1,6 +1,29 @@
+# Changelog
+
+## Course delivery documentation — 7 December 2026
+
+Retrospective through 6 December: bilingual requirements/limitations, weekly progress, test evidence, contribution attribution, tutor-feedback digest, credits/AI and verification. Documentation only; no gameplay or asset changes.
+
+## Current full-body game — snapshot through 6 December 2026
+
+- Camera and Keyboard share the full-body flight game; old gesture prototypes remain archived.
+- Three routes: Flight School, The Great Fry Heist and Aurora Cove. December updates shortened the second-route target and added Aurora motion/obstacle variations: [9f79613](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/9f7961391c3f72c7427b8d944d6e9471c487389f), [e9e0f3a](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/e9e0f3ab11ba7c48d44f39c48c53930d5d3bab68).
+- Independent-hand grabbing, genuine-input tutorial and hands-free results: [f9e7aa1](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/f9e7aa1a6a3838459b2898f3ae8b85ab8ed02c62), [5054d18](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/5054d18f40d15aa2764136c12c9d55d046ceaa78), [b688c1f](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/b688c1f5ea7eba522fc6db10ab929e3f3402d0ea).
+- Fresh-action escape, full-load/menu corrections and third-route confirmation: [89d8586](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/89d8586b435aea893640973bf21e5c7d73d97ec1), [daf27ef](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/daf27eff81cc37e2989ab1222f88aa6ea5d46a50), [7ab54ab](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/7ab54ab2b1a0d0d5076fed97bcf7709897339e1e), [fe3fa6a](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/fe3fa6ab1ef77ec153c7fdc415a7fb750612617e).
+- Integrated teammate scene/ending work and bilingual illustrated README: [b52a525](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/b52a525c9ba625c22fd2b1611f2c9ff2062dbcee), [509cea0](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/509cea000aed2da593f7bc828ede8bf991bcacef), [6895803](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/68958037e212c1e695087482c509f2b4416e11b1), [7253608](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/72536082c5f3813ed39b0e28730f0c5e4d1c2d35); PRs [14](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/pull/14) and [15](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/pull/15).
+- Automated evidence does not establish complete real-device validation. See [testing](docs/playtesting-feedback.md).
+
+## Planned, not released
+
+Yoga-inspired stretch/balance expansion; further device and novice validation. No fitness efficacy claim.
+
+## Historical entries (preserved)
+
+The entries below describe their dated prototypes, not the current controls or route configuration.
+
 # GIVE ME YOUR FRIES! 更新日志
 
-2026 年 11 月 19 日 · 当前版本 **v2.4** · [GitHub 游戏文件](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/blob/main/GIVE_ME_YOUR_FRIES_DUO_GESTURE.html)
+2026 年 11 月 19 日 · 当时版本 **v2.4** · [GitHub 游戏文件](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/blob/main/GIVE_ME_YOUR_FRIES_DUO_GESTURE.html)
 
 ## Full-body Demo · 第一人称回巢跑酷 · 2026-11-19
 

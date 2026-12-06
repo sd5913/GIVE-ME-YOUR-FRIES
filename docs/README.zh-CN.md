@@ -58,6 +58,23 @@
 
 [详细玩法](gameplay-guide.md#简体中文) · [开发记录](full-body-big-screen-plan.md) · [更新日志](../CHANGELOG.md)
 
+## 运行要求
+
+- 使用配有摄像头的台式／笔记本电脑，在 HTTPS 试玩页或 localhost 授权摄像头。键盘模式是同一个游戏，不需要启动摄像头。
+- 当前主要开发参考为较新的桌面 Chrome；已有 macOS/Chrome 自动化证据。Safari 截图只能证明画面展示，不能证明完整摄像头兼容。其他浏览器、Windows/Linux 硬件、外接摄像头和平板尚未全面验证。
+- 摄像头模式需联网下载外部识别库和模型，未验证离线运行。留出安全活动空间，使双肩、双肘与双手可见；大屏不是必需条件。
+- 本地运行：安装 Python 3，在下载／克隆后的仓库根目录执行 `python3 -m http.server 8000`，打开 `http://localhost:8000/`。无需构建或 API 密钥。详见[操作说明](gameplay-guide.md)。
+
+## 开发与交付文档
+
+[每周进度](weekly-progress.md) · [测试与反馈](playtesting-feedback.md) · [团队分工](team-contributions.md) · [素材与 AI 使用](credits-and-ai.md) · [导师反馈](tutor-feedback.md) · [最终检查](final-verification.md)
+
+[实际团队看板](https://github.com/orgs/sd5913/projects/8)（检查时匿名访问不可用，需确认团队／导师权限）· [当前玩法](gameplay-guide.md) · [历史技术计划](full-body-big-screen-plan.md) · [更新日志](../CHANGELOG.md)。历史计划含已被替代的设定，当前操作以玩法指南为准。
+
+## 已知限制
+
+三条飞行路线、摄像头／键盘操作及体感菜单已实现。识别仍受光线、遮挡、取景与设备性能影响；模拟回归不能代替真人摄像头验收。跨设备及无指导完整试玩尚未充分验证。瑜伽启发式伸展和平衡拓展仍在规划中，未作为健身课程上线。旧手势原型仅保留归档入口。
+
 <details>
 <summary>归档原型 · 手势海港</summary>
 
