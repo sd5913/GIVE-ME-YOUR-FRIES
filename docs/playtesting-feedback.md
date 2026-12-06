@@ -1,0 +1,21 @@
+# Playtesting and Feedback
+
+Retrospective through 6 December 2026. **Implementation, automated regression, simulated camera input and human experience are different evidence types.**
+
+| Evidence type / source | Observations or result | Changes / status | Limits |
+|---|---|---|---|
+| Informal novice play, [LIN report posted 19 Nov](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/issues/9#issuecomment-6999711994) | Gesture rounds felt long, warning/difficulty changes unclear, depositing/grabbing unreliable; first-person keyboard felt slow. | Informed timing, tutorial, landing and flight iterations. | No controlled sample size, build/device log, task timings or coaching record. Video filenames containing Nov 9 do not establish a verified session date. Private recordings are not published. |
+| Developer camera self-test, same comment | Flying/turning usable; folded-wing descent unresponsive. | Later crouch descent and flight refinements: [29f1afe](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/29f1afea845eb065d96f1e2dfdd17756b5fa33a2), [f25e7e8](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/f25e7e8837b4a36acdeda7be98171fe01b5a20c9). | Self-test, not an independent novice camera trial. |
+| Tutor demonstration, [26 Nov transcript digest](tutor-feedback.md) | Sensitivity, action explanation and visible camera feedback needed attention. | Later real-input tutorial and recognition feedback iterations. | No comprehensive pass/fail study; exact tested version unknown. |
+| LIN’s accessible project conversation, Dec iterations | Repeated grabs slow; menus selected prematurely or failed; filled inventory/escape stuck; obstacles appeared late; second route tiring. | [19e8151](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/19e81518e990834e9af39b905662cbc732c5e3bd), [89d8586](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/89d8586b435aea893640973bf21e5c7d73d97ec1), [daf27ef](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/daf27eff81cc37e2989ab1222f88aa6ea5d46a50), [7ab54ab](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/7ab54ab2b1a0d0d5076fed97bcf7709897339e1e), [fe3fa6a](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/commit/fe3fa6ab1ef77ec153c7fdc415a7fb750612617e). | User/developer defect reports and code fixes; real-camera resolution not fully demonstrated. |
+| Historical automated browser smoke, [PR 7](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/pull/7) | Keyboard loop, accelerated round changes and simulated permission denial. | Historical report retained in review branch. | Position hooks and synthetic failures; not real webcam testing. |
+| Historical synthetic MediaPipe browser regression, [PR 10](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/pull/10) | Reported 57/57 tests on its archived P0 version. | Snapshot-specific evidence, not a current-main count. | Actual browser/Canvas with simulated inputs; not real users. Not rerun for this documentation update. |
+| Current automated Node regression, `node demos/gull-flight/tests/game.test.cjs` | Passed during this documentation audit; idle tutorial, fresh gestures, grab/escape, menus, routes and tracking recovery covered by fixtures. | Current source at game revision fe3fa6a (README baseline 477b467). | Stubbed browser/camera and synthetic landmarks. No actual webcam, FPS, physical fatigue or hardware compatibility result. |
+
+## Remaining real-device checks
+
+Record date, commit/build, browser/OS, camera, distance/lighting, participant consent and coaching level. Test uncoached camera setup; idle tutorial for 30 seconds; single/both-hand repeated grabs; occlusion/recovery; full-load escape at every tourist; repeated leaning then deliberate confirmation; next-level countdown recovery; all three routes and keyboard fallback. Measure dropped frames/recognition delay on the actual exhibition setup. Do not mark these passed using synthetic inputs.
+
+[Issue 8](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/issues/8) is closed with checked items, but its [19 Nov comment](https://github.com/sd5913/GIVE-ME-YOUR-FRIES/issues/8#issuecomment-6999712522) still describes missing real-device evidence. The discrepancy remains a documentation limitation, not proof of successful webcam validation.
+
+中文说明：真人试玩、组员自测、自动化测试和模拟摄像头输入已分开。修复提交不等于真实设备验收通过；未公开真人画面。

@@ -58,6 +58,23 @@ Read the next silhouette before you pass the one in front. A crate wall calls fo
 
 [Gameplay guide](docs/gameplay-guide.md) · [Development notes](docs/full-body-big-screen-plan.md) · [Changelog](CHANGELOG.md)
 
+## System Requirements
+
+- Use a camera-equipped desktop/laptop and allow camera access on the HTTPS play page (or localhost). Keyboard mode plays the same game without starting a camera.
+- A recent desktop Chrome is the primary development reference. macOS/Chrome automated evidence exists; Safari screenshots show rendering only. Other browsers, Windows/Linux hardware, external cameras and tablets are not comprehensively validated.
+- Internet access is needed for externally hosted MediaPipe libraries/models. This is not a verified offline package. Leave enough room for visible shoulders, elbows and hands and safe movement; a larger display is optional.
+- Local run: install Python 3, clone/download the repository, open a terminal in its root and run `python3 -m http.server 8000`. Visit `http://localhost:8000/`. No build step or API key is required. See [controls and calibration](docs/gameplay-guide.md).
+
+## Development & Documentation
+
+[Weekly progress](docs/weekly-progress.md) · [Playtesting](docs/playtesting-feedback.md) · [Team contributions](docs/team-contributions.md) · [Credits & AI](docs/credits-and-ai.md) · [Tutor feedback](docs/tutor-feedback.md) · [Final verification](docs/final-verification.md)
+
+[Team Project Board](https://github.com/orgs/sd5913/projects/8) (anonymous access was unavailable during verification; team/tutor access needs confirmation) · [Current gameplay guide](docs/gameplay-guide.md) · [Historical technical plan](docs/full-body-big-screen-plan.md) · [Changelog](CHANGELOG.md). The older technical plan contains superseded assumptions; use the current guide for controls.
+
+## Known Limitations
+
+Three body-flight routes, Camera/Keyboard controls and hands-free menu interactions are implemented. Tracking still depends on framing, lighting, occlusion and device performance; current simulated regressions do not certify real-camera reliability. Cross-device and uncoached full-session testing remain incomplete. Yoga-inspired stretch/balance expansion is **planned**, not released or validated as a fitness programme. The older gesture prototype is archived and is not the promoted game.
+
 <details>
 <summary>Archived prototype · Gesture Harbor</summary>
 
