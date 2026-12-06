@@ -723,3 +723,18 @@ assert.equal(run("obstacleCollision({kind:'windCrates'},{...game,x:-124,flightHe
 assert.equal(run("obstacleCollision({kind:'lowCanopy'},{...game,flightHeight:65})"),false);
 assert.equal(run("obstacleCollision({kind:'lowCanopy'},{...game,flightHeight:155})"),true);
 console.log('PASS: level-three-only wind run, held arms vs three strokes, restart, side bypass and crouch clearance.');
+
+// Realistic return posture, bent elbows and a flap immediately after the second lean.
+run(`startLevelSelection('body');trackingPaused=false;neutral={shoulderAngle:0,headAngle:0};
+ function selectPose(angle,a,b,t){trackMotion({shoulderAngle:angle,headAngle:angle,
+  elbowLiftA:a,elbowLiftB:b,lift:(a+b)/2,span:1.04},t)}
+ selectPose(16,0,0,20000);selectPose(16,.3,.1,20150);
+ selectPose(5,0,0,20200);selectPose(16,.2,.1,20250);selectPose(16,0,0,20400);`);
+assert.equal(run('selectedLevel'),3);assert.equal(run('selectionCountdown'),0);
+run('selectPose(5,0,0,20450);selectPose(5,.2,0,20500);selectPose(5,0,0,20550)');
+assert.equal(run('selectionCountdown'),0);
+run('selectPose(5,.24,.22,20600);selectPose(5,0,0,20650)');
+assert.equal(run('selectionCountdown'),3);
+run('updateLevelSelection(3)');
+assert.equal(run('currentLevel'),3);
+console.log('PASS: two banks with a relaxed return select level three; a fresh bent-arm flap launches it.');

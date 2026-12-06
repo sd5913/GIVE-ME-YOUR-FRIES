@@ -24,7 +24,7 @@ const TRACKING_GRACE = 320;
 const CALIBRATION_MS = 2000;
 const STAND_ESCAPE={outTravel:.14,spanTravel:.24,flapTravel:.16,holdMs:100,maxGapMs:240};
 const BODY_INPUT = Object.freeze({escapeSpan:1.5,escapeOut:.60,escapeMs:100,grabGuardMs:80,
-  squatEnter:.20,squatRelease:.10,menuSpan:1.15,menuTravel:.13,menuCenterMs:160,
+  squatEnter:.20,squatRelease:.10,menuSpan:1.15,menuTravel:.13,menuNeutralDegrees:7,
   handGraceMs:900,handConfirmMs:33,flapSpan:1.25,flapTravel:.16,flapCooldownMs:120});
 const BODY_INPUT_PERF=Object.freeze({poseIntervalMs:50,handIntervalMs:60,poseWidth:480});
 const VISION_ROOTS = [
@@ -1122,7 +1122,7 @@ function updateLeanControl(pose,now){
   }
   const magnitude=Math.abs(degrees);
   const selecting=menuPhase();
-  const deadzone=selecting ? LEAN_CONTROL.neutralDegrees : LEAN_CONTROL.flightNeutral;
+  const deadzone=game.phase==='levelSelect' ? BODY_INPUT.menuNeutralDegrees : selecting ? LEAN_CONTROL.neutralDegrees : LEAN_CONTROL.flightNeutral;
   const trigger=selecting ? LEAN_CONTROL.triggerDegrees : LEAN_CONTROL.flightTrigger;
   const target=magnitude<=deadzone?0:
     Math.sign(degrees)*limit((magnitude-deadzone)/
@@ -1205,7 +1205,7 @@ function trackMotion(pose, now) {
   motion.poseAt=now;
   if(menuPhase() && (selectionCountdown||resultConfirmAt!==null))return;
   if(game.phase==='levelSelect' && (pose.span===null || now-(motion.menuElbowsAt??-Infinity)>TRACKING_GRACE)){
-    motion.menuCenteredAt=null;
+    motion.menuStroke=null;
     motion.raised=false;motion.flapLow=motion.flapPeak=null;
   }
   if(menuPhase() && pose.span!==null){
@@ -1269,16 +1269,30 @@ function trackMotion(pose, now) {
   else motion.currentAction='停止拍翅，自然下降';
   if(menuPhase()){
     if(game.phase==='levelSelect'){
-      // A bank and its return swing belong to navigation. Start sampling a
-      // confirmation flap only after the shoulders have settled at center.
-      const centered=Math.abs(motion.lean)<=LEAN_CONTROL.neutralDegrees &&
-        Math.abs(pose.shoulderAngle-neutral.shoulderAngle)<=LEAN_CONTROL.neutralDegrees;
-      if(!centered || pose.span<=BODY_INPUT.menuSpan)motion.menuCenteredAt=null;
-      else motion.menuCenteredAt??=now;
-      if(motion.menuCenteredAt==null || now-motion.menuCenteredAt<BODY_INPUT.menuCenterMs){
-        motion.raised=false;motion.flapLow=motion.flapPeak=null;
+      // A new stroke starts on the first centered frame, even with bent elbows.
+      if(!motion.selectionArmed || Math.abs(motion.lean)>BODY_INPUT.menuNeutralDegrees){
+        motion.menuStroke=null;
         return;
       }
+      const a=pose.elbowLiftA??pose.lift, b=pose.elbowLiftB??pose.lift;
+      if(!Number.isFinite(a)||!Number.isFinite(b)){motion.menuStroke=null;return;}
+      const stroke=motion.menuStroke??={lowA:a,lowB:b,raised:false};
+      if(!stroke.raised){
+        stroke.lowA=Math.min(stroke.lowA,a);
+        stroke.lowB=Math.min(stroke.lowB,b);
+        if(Math.min(a-stroke.lowA,b-stroke.lowB)>=BODY_INPUT.menuTravel){
+          stroke.raised=true;stroke.peakA=a;stroke.peakB=b;
+        }
+      }else{
+        stroke.peakA=Math.max(stroke.peakA,a);
+        stroke.peakB=Math.max(stroke.peakB,b);
+        if(Math.min(stroke.peakA-a,stroke.peakB-b)>=BODY_INPUT.menuTravel){
+          motion.menuStroke=null;
+          confirmMenu(now);
+          if(selectionCountdown)confirmArmAction('已识别拍翅');
+        }
+      }
+      return;
     }
     if(pose.span>BODY_INPUT.menuSpan){
       motion.flapPeak??=pose.lift;
@@ -1941,7 +1955,7 @@ function tick(now) {
     $('selectFlap').hidden=mode!=='body'||Boolean(selectionCountdown)||trackingPaused;
     $('levelSelectHint').textContent=trackingPaused?tr('追踪暂停，请回到镜头前继续')
       :selectionCountdown?tr('保持姿势，倒计时中'):mode==='keyboard'?tr('左右方向键切换 · 空格确认'):
-      practiceSelected?tr('拍翅确认重练动作'):tr('侧倾选关或重练 · 拍一下翅膀确认');
+      !motion.selectionArmed?tr('身体回正，再侧倾换关或拍翅确认'):practiceSelected?tr('拍翅确认重练动作'):tr('侧倾选关 · 回正后抬肘、下拍一次确认');
     $('levelSelectHint').hidden=Boolean(selectionCountdown)&&!trackingPaused;
     $('levelCountdown').hidden=!selectionCountdown;
     updateLevelSelection(dt);
