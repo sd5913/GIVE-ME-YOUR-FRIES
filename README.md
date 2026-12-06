@@ -4,6 +4,16 @@
 
 **[▶ Play now](https://sd5913.github.io/GIVE-ME-YOUR-FRIES/)**　·　[简体中文](docs/README.zh-CN.md)　·　[Controls & setup](docs/gameplay-guide.md)
 
+## About the Game
+
+**GIVE ME YOUR FRIES!** is a camera-based, full-body interactive game where you become a hungry seagull on a mission to steal fries.
+
+Flap your arms to fly, lean to steer, crouch to descend, and open a hand, then close it into a fist to grab a fry. Dodge obstacles, escape angry tourists, and bring your stolen fries back to the nest! Each successful grab increases your carried fries, while an anger countdown warns you when it's time to escape.
+
+Designed for casual players and young adults who enjoy playful physical experiences, the game turns everyday body movements into an adventure that combines physical activity, immersive role-playing and risk-reward gameplay.
+
+Play with a camera-equipped computer or switch to keyboard controls. A larger screen can provide a more immersive experience.
+
 ## 🪽 Learn the Gull Moves
 
 Stand back until the camera can see your shoulders, elbows and hands. Calibrate, then flap twice to launch. Keyboard pilots fly the same routes.
