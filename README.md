@@ -41,7 +41,9 @@ Read the next silhouette before you pass the one in front. A crate wall calls fo
 ## Thanks for Flying with Us!
 
 <table>
-<tr><td width="50%" align="center"><img src="docs/showcase/team/only-serenalin.jpg" width="84" alt="Only-SerenaLIN"><br><a href="https://github.com/Only-SerenaLIN"><b>Only-SerenaLIN</b></a><br>LIN Ziqing</td><td width="50%" align="center"><img src="docs/showcase/team/naomii-iom.jpg" width="84" alt="Naomii-iom"><br><a href="https://github.com/Naomii-iom"><b>Naomii-iom</b></a><br>Liu Yuchen</td></tr>
+<tr><td align="center" width="50%"><img src="docs/showcase/team/only-serenalin.jpg" width="84" height="84" alt="Only-SerenaLIN"></td><td align="center" width="50%"><img src="docs/showcase/team/naomii-iom.jpg" width="84" height="84" alt="Naomii-iom"></td></tr>
+<tr><td align="center" width="50%"><a href="https://github.com/Only-SerenaLIN"><b>Only-SerenaLIN</b></a></td><td align="center" width="50%"><a href="https://github.com/Naomii-iom"><b>Naomii-iom</b></a></td></tr>
+<tr><td align="center" width="50%">LIN Ziqing</td><td align="center" width="50%">Liu Yuchen</td></tr>
 </table>
 
 [Gameplay guide](docs/gameplay-guide.md) · [Development notes](docs/full-body-big-screen-plan.md) · [Changelog](CHANGELOG.md)

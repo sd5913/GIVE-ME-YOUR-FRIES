@@ -41,7 +41,9 @@
 ## 感谢你和我们一起飞翔
 
 <table>
-<tr><td width="50%" align="center"><img src="showcase/team/only-serenalin.jpg" width="84" alt="Only-SerenaLIN"><br><a href="https://github.com/Only-SerenaLIN"><b>Only-SerenaLIN</b></a><br>LIN Ziqing</td><td width="50%" align="center"><img src="showcase/team/naomii-iom.jpg" width="84" alt="Naomii-iom"><br><a href="https://github.com/Naomii-iom"><b>Naomii-iom</b></a><br>Liu Yuchen</td></tr>
+<tr><td align="center" width="50%"><img src="showcase/team/only-serenalin.jpg" width="84" height="84" alt="Only-SerenaLIN"></td><td align="center" width="50%"><img src="showcase/team/naomii-iom.jpg" width="84" height="84" alt="Naomii-iom"></td></tr>
+<tr><td align="center" width="50%"><a href="https://github.com/Only-SerenaLIN"><b>Only-SerenaLIN</b></a></td><td align="center" width="50%"><a href="https://github.com/Naomii-iom"><b>Naomii-iom</b></a></td></tr>
+<tr><td align="center" width="50%">LIN Ziqing</td><td align="center" width="50%">Liu Yuchen</td></tr>
 </table>
 
 [详细玩法](gameplay-guide.md#简体中文) · [开发记录](full-body-big-screen-plan.md) · [更新日志](../CHANGELOG.md)
